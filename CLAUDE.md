@@ -32,6 +32,15 @@
 - When you can't verify something, say what would confirm it (a log to read, a command to
   run, a doc to check) rather than presenting a guess as fact.
 
+## Run humanizer on written artifacts
+
+- Before handing over prose meant to be kept or read by others, run the `humanizer` skill
+  (`.claude/skills/humanizer/`) in embedded mode and deliver only the final text. This covers
+  specs and other docs (`specs/*`, README, research/plan files), PR descriptions, commit
+  messages, and code comments or Javadoc you draft.
+- Chat replies are out of scope unless I ask.
+- Keep code blocks, inline code, paths, commands, YAML/frontmatter and link targets unchanged.
+
 ## Explanations
 
 - Answer the WHY/WHAT (purpose, role in the system) before the HOW, unless I ask for mechanics.
