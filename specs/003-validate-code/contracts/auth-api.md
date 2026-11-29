@@ -25,7 +25,7 @@ meaning.
 
 ## POST /api/auth/code-verifications
 
-Check a code (FR-005–FR-011).
+Check a code (FR-005 to FR-011).
 
 ```json
 { "email": "Ana@Example.com ", "code": "123456" }

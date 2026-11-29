@@ -51,6 +51,13 @@ tickgeek:
       per-source-per-hour: 20
       global-per-hour: 1000
     code-secret: ${TICKGEEK_AUTH_CODE_SECRET}
+    verification:
+      max-wrong-tries: 5
+    tokens:
+      access-ttl: 10m
+      refresh-ttl: 7d
+      registration-ttl: 30m
+      jwt-secret: ${TICKGEEK_JWT_SECRET}
   email:
     max-attempts: 5
     retry-base-delay: 5s

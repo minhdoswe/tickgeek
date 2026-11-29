@@ -61,7 +61,7 @@ screen, three new tables.
 
 *GATE: Must pass before Phase 0 research. Re-check after Phase 1 design.*
 
-Constitution v2.2.0, Principles I–V and the Technology Stack.
+Constitution v2.2.0, Principles I to V and the Technology Stack.
 
 | Principle | Gate | Status |
 |---|---|---|
@@ -99,7 +99,7 @@ Re-check after Phase 1: unchanged.
 - **OQ1: Name columns on `users`.** `users` gets `first_name` and `last_name` now, NOT NULL,
   because an account exists only once the name step is done (data-model.md). Tests insert names
   with their accounts.
-- **OQ2: The try limit beyond 5.** A startup check keeps `max-wrong-tries` within 1–5, so V1's
+- **OQ2: The try limit beyond 5.** A startup check keeps `max-wrong-tries` within 1 to 5, so V1's
   `attempt_count` CHECK still holds. No change to the existing table (R5).
 - **OQ3: Error statuses.** 400 for both `INVALID_CODE` and `CODE_ATTEMPTS_EXCEEDED` (contract).
 - **OQ4: The lock class name.** `CodeRequestLockRepository` is renamed to `CodeLockRepository`,

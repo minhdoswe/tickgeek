@@ -69,7 +69,7 @@ No schema change. This feature writes:
 | Column | Change |
 |---|---|
 | status | `ACTIVE` → `USED` on a correct code; `PENDING` or `ACTIVE` → `INVALIDATED` on the last allowed wrong try |
-| attempt_count | +1 per wrong try (CHECK 0–5 from V1, research R5) |
+| attempt_count | +1 per wrong try (CHECK 0 to 5 from V1, research R5) |
 | used_at | set when the code becomes `USED` |
 
 State transitions after this feature (★ = new):
@@ -102,7 +102,7 @@ users · · · · verification_codes         (by email only, 001 R7)
 
 | Key | Default |
 |---|---|
-| `tickgeek.auth.verification.max-wrong-tries` | 5 (must be 1–5, R5) |
+| `tickgeek.auth.verification.max-wrong-tries` | 5 (must be 1 to 5, R5) |
 | `tickgeek.auth.tokens.access-ttl` | 10m |
 | `tickgeek.auth.tokens.refresh-ttl` | 7d |
 | `tickgeek.auth.tokens.registration-ttl` | 30m |

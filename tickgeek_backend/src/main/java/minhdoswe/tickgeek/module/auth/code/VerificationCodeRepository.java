@@ -1,7 +1,9 @@
 package minhdoswe.tickgeek.module.auth.code;
 
 import java.time.Instant;
+import java.util.Collection;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -9,6 +11,15 @@ import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 
 public interface VerificationCodeRepository extends JpaRepository<VerificationCode, Long> {
+
+    Set<CodeStatus> LIVE = Set.of(CodeStatus.PENDING, CodeStatus.ACTIVE);
+
+    /** The email's one live code, PENDING or ACTIVE; the V1 partial unique index allows at most one. */
+    default Optional<VerificationCode> findLiveByEmail(String email) {
+        return findByEmailAndStatusIn(email, LIVE);
+    }
+
+    Optional<VerificationCode> findByEmailAndStatusIn(String email, Collection<CodeStatus> statuses);
 
     @Modifying(flushAutomatically = true)
     @Query(value = """

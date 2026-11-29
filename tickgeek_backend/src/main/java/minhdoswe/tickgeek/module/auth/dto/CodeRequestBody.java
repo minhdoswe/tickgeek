@@ -6,9 +6,9 @@ import jakarta.validation.constraints.Size;
 import minhdoswe.tickgeek.common.EmailAddress;
 
 public record CodeRequestBody(
-        @NotBlank(message = "Enter your email address.")
-        @Email(message = "Enter a valid email address, like name@example.com.")
-        @Size(max = 254, message = "Email addresses can have at most 254 characters.")
+        @NotBlank(message = EmailRules.MISSING_MESSAGE)
+        @Email(message = EmailRules.INVALID_MESSAGE)
+        @Size(max = EmailRules.MAX_LENGTH, message = EmailRules.TOO_LONG_MESSAGE)
         String email) {
 
     public CodeRequestBody {

@@ -17,9 +17,9 @@ not redirect yet, i would implement it latter"
 
 This spec picks up where [001-request-code](../001-request-code/spec.md) and
 [002-sending-code](../002-sending-code/spec.md) stop: a code exists for an email and its email
-is on the way. This feature adds the screen where the user types the code and the check that
-decides what the code unlocks. What happens after the check (moving to a dashboard, the name
-step for new users) is a later feature.
+is on the way. This feature adds the screen where the user types the code, and the check that
+decides whether the code signs the user in or starts a registration. What happens after the
+check (moving to a dashboard, the name step for new users) is a later feature.
 
 ## Clarifications
 
@@ -78,7 +78,8 @@ deleting moves back, and pasting a 6-digit code fills all six. If the user press
 before all six boxes hold a digit, the screen tells them to enter the full code and sends
 nothing.
 
-**Why this priority**: A fast, forgiving input is what most users touch in this feature.
+**Why this priority**: Every user who signs in types or pastes the code here, so the input
+has to be quick and forgiving.
 
 **Independent Test**: On the code screen, fill only four boxes and press "Verify"; confirm the
 message "Enter the full 6-digit code." appears and no check is made. Paste `123456`; confirm all
@@ -151,10 +152,10 @@ code; confirm a registration token is returned, one pending registration exists 
 
 A wrong code is refused with a message that lets the user try again. After 5 wrong tries the
 code stops working and the user must request a new one. An expired or used code is refused the
-same way as a wrong one, so the message gives nothing away.
+same way as a wrong one, so the message doesn't reveal why the code failed.
 
-**Why this priority**: A 6-digit code is guessable; without a try limit anyone could sign in as
-anyone.
+**Why this priority**: A 6-digit code has only a million possible values. Without a try limit,
+someone could keep guessing until they sign in as another user.
 
 **Independent Test**: Submit 5 wrong codes for a live code, then the correct one; confirm the
 first 4 say the code is incorrect, the 5th says to request a new code, and the correct code is
@@ -219,8 +220,7 @@ refused afterwards.
   after a configurable time (default 10 minutes).
 - **FR-008b**: Each successful sign-in MUST record a new refresh token for that account, leaving
   the account's other refresh tokens valid. A refresh token MUST expire after a configurable time
-  (default 7 days), MUST be able to be revoked on its own, and MUST be stored only as a one-way
-  hash, never as the token itself.
+  (default 7 days), MUST be revocable on its own, and MUST be stored only as a one-way hash.
 - **FR-009**: When the code is correct and no account exists for the email, the system MUST
   record a pending registration for the email, return a registration token with its expiry
   time, and MUST NOT create an account.
@@ -240,13 +240,13 @@ refused afterwards.
   moves it to used or invalidated.
 - **Account** (new): a TickGeek organizer, identified by a normalized email. This feature only
   looks accounts up; it does not create them.
-- **Pending registration** (new): permission for one verified email to create an account. Key
-  attributes: email, registration token (stored only in irreversible form), created time, expiry,
+- **Pending registration** (new): permission for one verified email to create an account.
+  Attributes: email, registration token (stored only in irreversible form), created time, expiry,
   whether it was used or replaced.
 - **Access token** (not stored): stateless proof that a known account signed in, valid for 10
   minutes, returned to the frontend.
 - **Refresh token** (new, stored): one per sign-in (device), used later to get a new access
-  token. Key attributes: account, token hash, created time, expiry (7 days), revoked time.
+  token. Attributes: account, token hash, created time, expiry (7 days), revoked time.
 
 ## Success Criteria *(mandatory)*
 

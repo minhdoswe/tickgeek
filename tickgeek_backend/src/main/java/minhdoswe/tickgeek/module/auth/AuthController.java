@@ -11,8 +11,11 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import minhdoswe.tickgeek.common.RequestSourceResolver;
 import minhdoswe.tickgeek.module.auth.code.CodeRequestService;
+import minhdoswe.tickgeek.module.auth.code.CodeVerificationService;
 import minhdoswe.tickgeek.module.auth.dto.CodeRequestBody;
 import minhdoswe.tickgeek.module.auth.dto.CodeRequestResponse;
+import minhdoswe.tickgeek.module.auth.dto.CodeVerificationBody;
+import minhdoswe.tickgeek.module.auth.dto.CodeVerificationResponse;
 
 
 @RestController
@@ -20,10 +23,13 @@ import minhdoswe.tickgeek.module.auth.dto.CodeRequestResponse;
 public class AuthController {
 
     private final CodeRequestService codeRequests;
+    private final CodeVerificationService codeVerifications;
     private final RequestSourceResolver sources;
 
-    public AuthController(CodeRequestService codeRequests, RequestSourceResolver sources) {
+    public AuthController(CodeRequestService codeRequests, CodeVerificationService codeVerifications,
+            RequestSourceResolver sources) {
         this.codeRequests = codeRequests;
+        this.codeVerifications = codeVerifications;
         this.sources = sources;
     }
 
@@ -31,5 +37,10 @@ public class AuthController {
     @ResponseStatus(HttpStatus.ACCEPTED)
     public CodeRequestResponse requestCode(@Valid @RequestBody CodeRequestBody body, HttpServletRequest request) {
         return codeRequests.request(body.email(), sources.resolve(request));
+    }
+
+    @PostMapping("/code-verifications")
+    public CodeVerificationResponse verifyCode(@Valid @RequestBody CodeVerificationBody body) {
+        return codeVerifications.verify(body.email(), body.code());
     }
 }

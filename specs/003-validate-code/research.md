@@ -9,8 +9,8 @@ Design decisions for [spec.md](spec.md). Entries marked **(user)** were chosen b
   `200` with an `outcome` field: `SIGNED_IN` (access and refresh token with their expiry times)
   or `REGISTRATION_REQUIRED` (registration token and its expiry). See
   [contracts/auth-api.md](contracts/auth-api.md).
-- **Rationale**: One union type on the frontend, and the meaning is stated, not implied by a
-  status code.
+- **Rationale**: One union type on the frontend, and the body names the outcome, so the client
+  doesn't have to infer it from the status code.
 - **Alternatives**: 200 for signed in and 202 for registration (202 normally means "still
   processing", and the client has to branch on the status).
 
@@ -65,9 +65,9 @@ known and unknown emails (FR-013, SC-005).
 
 ## R5. The wrong-try limit and the database CHECK (user)
 
-The V1 CHECK allows `attempt_count` 0–5. FR-006 says the limit is configurable.
+The V1 CHECK allows `attempt_count` from 0 to 5. FR-006 says the limit is configurable.
 
-- **Decision**: `tickgeek.auth.verification.max-wrong-tries: 5`, checked at startup to be 1–5,
+- **Decision**: `tickgeek.auth.verification.max-wrong-tries: 5`, checked at startup to be 1 to 5,
   with no schema change. A value above 5 stops startup instead of failing at the 6th wrong try.
 - **Trade-off**: "5" is now held in two places (the V1 CHECK and the startup check). Raising the
   limit later needs a migration as well as a config change.
@@ -180,7 +180,7 @@ New keys in `application.yaml` (and `application-local.yaml`):
 
 | Key | Default |
 |---|---|
-| `tickgeek.auth.verification.max-wrong-tries` | 5 (1–5, R5) |
+| `tickgeek.auth.verification.max-wrong-tries` | 5 (1 to 5, R5) |
 | `tickgeek.auth.tokens.access-ttl` | 10m |
 | `tickgeek.auth.tokens.refresh-ttl` | 7d |
 | `tickgeek.auth.tokens.registration-ttl` | 30m |

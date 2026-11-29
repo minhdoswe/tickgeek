@@ -46,9 +46,9 @@ VALUES ('0193f0b2-0000-7000-8000-000000000001', 'ana@example.com', 'Ana', 'Nguye
 | 3 | Paste the 6-digit code from the log into box 1 | All six boxes fill |
 | 4 | Press Verify (known account) | "You're signed in."; `tg_access` and `tg_refresh` cookies are set and marked HttpOnly (DevTools → Application); one new `refresh_tokens` row whose `token_hash` is not the cookie value; the code is `USED` |
 | 5 | Sign in again from another browser | A second `refresh_tokens` row; the first is unchanged |
-| 6 | Repeat 1–4 with `bo@example.com` (no account) | "Email verified."; a `tg_registration` cookie; one `ACTIVE` row in `pending_registrations`; no `users` row |
+| 6 | Repeat 1 to 4 with `bo@example.com` (no account) | "Email verified."; a `tg_registration` cookie; one `ACTIVE` row in `pending_registrations`; no `users` row |
 | 7 | Get and verify a second code for `bo@example.com` | The first `pending_registrations` row is `REPLACED`, the new one `ACTIVE` |
-| 8 | Enter a wrong code 5 times | Tries 1–4: "That code is incorrect or has expired."; try 5: "Too many incorrect tries. Request a new code."; the code is `INVALIDATED`, and the right code is now refused |
+| 8 | Enter a wrong code 5 times | Tries 1 to 4: "That code is incorrect or has expired."; try 5: "Too many incorrect tries. Request a new code."; the code is `INVALIDATED`, and the right code is now refused |
 | 9 | Request a code twice within 60 s | On the second code screen: "Please wait N seconds…" and a link back to `/sign-in` |
 | 10 | Open `/sign-in/code` in a new tab | Redirected to `/sign-in` |
 | 11 | Reload `/sign-in/code` after scenario 1 | No second code request (no new code in the log) |

@@ -5,7 +5,6 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
-import org.springframework.dao.CannotAcquireLockException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -23,7 +22,7 @@ import minhdoswe.tickgeek.module.email.CodeEmailQueue;
 @Service
 public class CodeRequestService {
 
-    private final CodeRequestLockRepository lock;
+    private final EmailLock emailLock;
     private final List<CodeRequestLimit> limits;
     private final ResendCooldownLimit cooldown;
     private final VerificationCodeRepository codes;
@@ -34,11 +33,11 @@ public class CodeRequestService {
     private final Clock clock;
     private final AuthProperties properties;
 
-    public CodeRequestService(CodeRequestLockRepository lock, List<CodeRequestLimit> limits,
+    public CodeRequestService(EmailLock emailLock, List<CodeRequestLimit> limits,
             ResendCooldownLimit cooldown, VerificationCodeRepository codes, CodeEmailQueue emailQueue,
             CodeGenerator generator, CodeHasher hasher, CodeEmailComposer composer, Clock clock,
             AuthProperties properties) {
-        this.lock = lock;
+        this.emailLock = emailLock;
         this.limits = limits;
         this.cooldown = cooldown;
         this.codes = codes;
@@ -53,7 +52,7 @@ public class CodeRequestService {
     @Transactional
     public CodeRequestResponse request(String email, String source) {
         String normalizedEmail = EmailAddress.normalize(email);
-        lockEmail(normalizedEmail);
+        emailLock.lockOrRefuse(normalizedEmail);
         CodeRequestContext context = new CodeRequestContext(normalizedEmail, source, clock.instant());
         enforceLimits(context);
         codes.invalidateLive(context.email());
@@ -63,14 +62,6 @@ public class CodeRequestService {
         codes.save(VerificationCode.pending(context, hasher.hash(context.email(), code), outboxId));
         return new CodeRequestResponse(
                 context.email(), properties.codeValidMinutes(), cooldown.nextAllowedAt(context.now()));
-    }
-
-    private void lockEmail(String email) {
-        try {
-            lock.acquire(email);
-        } catch (CannotAcquireLockException timedOut) {
-            throw TooManyRequestsException.generic();
-        }
     }
 
     private void enforceLimits(CodeRequestContext context) {

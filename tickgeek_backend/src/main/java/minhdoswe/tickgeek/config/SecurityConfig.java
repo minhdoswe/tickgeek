@@ -15,6 +15,7 @@ public class SecurityConfig {
 
     static final String[] PUBLIC_ENDPOINTS = {
         "/api/auth/code-requests",
+        "/api/auth/code-verifications",
     };
 
     static final String[] PUBLIC_GET_ENDPOINTS = {
