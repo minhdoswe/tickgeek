@@ -58,7 +58,7 @@ export default function EmailForm() {
         />
       </label>
       {localError && (
-        <p className="error" id="email-error">
+        <p className="error" id="email-error" role="alert">
           {localError}
         </p>
       )}
