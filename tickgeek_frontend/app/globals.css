@@ -1,9 +1,12 @@
 :root {
+  color-scheme: light dark;
   --background: #ffffff;
   --foreground: #1f2328;
   --muted: #59636e;
   --border: #d1d9e0;
+  --border-control: #818b98;
   --accent: #d1410c;
+  --accent-hover: #b5380b;
   --accent-contrast: #ffffff;
   --error: #c62828;
 }
@@ -14,7 +17,10 @@
     --foreground: #e6edf3;
     --muted: #9198a1;
     --border: #3d444d;
+    --border-control: #656c76;
     --accent: #f05537;
+    --accent-hover: #f47a62;
+    --accent-contrast: #0d1117;
     --error: #ff7b72;
   }
 }
@@ -29,12 +35,49 @@ body {
   color: var(--foreground);
   font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
   line-height: 1.5;
+  caret-color: var(--accent);
+}
+
+::selection {
+  background: color-mix(in srgb, var(--accent) 25%, transparent);
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 
 main {
   max-width: 420px;
-  margin: 64px auto;
+  margin: 48px auto;
   padding: 0 16px;
+}
+
+.wordmark {
+  margin: 0 0 40px;
+  font-size: 1.125rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
+h1 {
+  margin: 0 0 8px;
+  font-size: 1.75rem;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+
+h1 + p {
+  margin: 0 0 24px;
+}
+
+a {
+  color: var(--accent);
+  text-underline-offset: 2px;
+}
+
+strong {
+  overflow-wrap: anywhere;
 }
 
 form {
@@ -50,13 +93,22 @@ label {
   font-weight: 600;
 }
 
+input,
+button {
+  font: inherit;
+}
+
 input {
   padding: 10px 12px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-control);
   border-radius: 6px;
-  font-size: 1rem;
   background: var(--background);
   color: var(--foreground);
+  font-weight: 400;
+}
+
+input[aria-invalid="true"] {
+  border-color: var(--error);
 }
 
 button {
@@ -65,20 +117,22 @@ button {
   border-radius: 6px;
   background: var(--accent);
   color: var(--accent-contrast);
-  font-size: 1rem;
   font-weight: 600;
   cursor: pointer;
+  transition: background-color 150ms ease-out;
+}
+
+button:hover:not(:disabled) {
+  background: var(--accent-hover);
+}
+
+button:active:not(:disabled) {
+  transform: translateY(1px);
 }
 
 button:disabled {
   opacity: 0.6;
   cursor: not-allowed;
-}
-
-.secondary {
-  background: transparent;
-  color: var(--accent);
-  border: 1px solid var(--border);
 }
 
 .error {
@@ -97,7 +151,11 @@ button:disabled {
 }
 
 .code-boxes input {
-  width: 3rem;
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: 3rem;
+  padding: 10px 0;
   text-align: center;
   font-size: 1.25rem;
+  font-variant-numeric: tabular-nums;
 }

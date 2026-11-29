@@ -54,7 +54,7 @@ export default function CodeScreen() {
   return (
     <>
       <p className="muted">
-        Email: <strong>{email}</strong>
+        We sent a code to <strong>{email}</strong>. <Link href={SIGN_IN}>Use a different email</Link>
       </p>
       {answer?.notice && (
         <p className="muted" role="status">
@@ -63,7 +63,7 @@ export default function CodeScreen() {
       )}
       {refusal && (
         <p className="error" role="alert">
-          {refusal} <Link href={SIGN_IN}>Back to sign-in</Link>
+          {refusal}
         </p>
       )}
       <CodeForm email={email} />
