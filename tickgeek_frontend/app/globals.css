@@ -90,3 +90,14 @@ button:disabled {
 .muted {
   color: var(--muted);
 }
+
+.code-boxes {
+  display: flex;
+  gap: 8px;
+}
+
+.code-boxes input {
+  width: 3rem;
+  text-align: center;
+  font-size: 1.25rem;
+}

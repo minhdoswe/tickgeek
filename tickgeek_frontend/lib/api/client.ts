@@ -1,8 +1,8 @@
 import { clientIp } from "@/lib/auth/clientIp";
 import type { ApiErrorBody, ApiErrorCode, FieldErrors } from "@/lib/api/types";
+import { GENERIC_ERROR_MESSAGE } from "@/lib/api/messages";
 
 const NO_CONTENT = 204;
-const GENERIC_MESSAGE = "Something went wrong. Please try again.";
 
 export class ApiError extends Error {
   constructor(
@@ -51,7 +51,7 @@ async function toApiError(response: Response): Promise<ApiError> {
   const retryAfter = Number(response.headers.get("Retry-After")) || undefined;
   const body = await readErrorBody(response);
   if (!body) {
-    return new ApiError(response.status, "UNKNOWN", GENERIC_MESSAGE, undefined, retryAfter);
+    return new ApiError(response.status, "UNKNOWN", GENERIC_ERROR_MESSAGE, undefined, retryAfter);
   }
   return new ApiError(response.status, body.error, body.message, body.fields, retryAfter);
 }

@@ -11,14 +11,14 @@ import org.springframework.transaction.annotation.Transactional;
 
 
 @Repository
-public class CodeRequestLockRepository {
+public class CodeLockRepository {
 
     static final int EMAIL_LOCKS = 0x74670002;
     private static final String LOCK_NOT_AVAILABLE = "55P03";
 
     private final JdbcTemplate jdbc;
 
-    public CodeRequestLockRepository(JdbcTemplate jdbc) {
+    public CodeLockRepository(JdbcTemplate jdbc) {
         this.jdbc = jdbc;
     }
 
@@ -32,7 +32,7 @@ public class CodeRequestLockRepository {
             jdbc.query("SELECT pg_advisory_xact_lock(?, ?)", resultSet -> null, namespace, value.hashCode());
         } catch (DataAccessException failure) {
             if (isLockTimeout(failure)) {
-                throw new CannotAcquireLockException("Timed out waiting for the code request lock", failure);
+                throw new CannotAcquireLockException("Timed out waiting for the email lock", failure);
             }
             throw failure;
         }

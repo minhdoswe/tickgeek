@@ -11,7 +11,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InOrder;
-import org.springframework.dao.CannotAcquireLockException;
 
 import minhdoswe.tickgeek.module.auth.dto.CodeRequestResponse;
 import minhdoswe.tickgeek.module.auth.limit.CodeRequestContext;
@@ -39,7 +38,7 @@ class CodeRequestServiceTest {
     private static final String SOURCE = "1.2.3.4";
     private static final UUID OUTBOX_ID = UUID.fromString("019a7a2c-0000-7000-8000-000000000009");
 
-    private final CodeRequestLockRepository lock = mock(CodeRequestLockRepository.class);
+    private final EmailLock lock = mock(EmailLock.class);
     private final CodeRequestLimit limit = mock(CodeRequestLimit.class);
     private final VerificationCodeRepository codes = mock(VerificationCodeRepository.class);
     private final CodeEmailQueue emailQueue = mock(CodeEmailQueue.class);
@@ -82,7 +81,7 @@ class CodeRequestServiceTest {
         assertThat(response).isEqualTo(new CodeRequestResponse("ana@example.com", 10, NOW.plusSeconds(60)));
         // Then: lock, limits, invalidate, queue and save ran in this order
         InOrder order = inOrder(lock, limit, codes, emailQueue);
-        order.verify(lock).acquire("ana@example.com");
+        order.verify(lock).lockOrRefuse("ana@example.com");
         order.verify(limit).check(new CodeRequestContext("ana@example.com", SOURCE, NOW));
         order.verify(codes).invalidateLive("ana@example.com");
         order.verify(emailQueue).enqueue("{payload}", NOW);
@@ -140,26 +139,20 @@ class CodeRequestServiceTest {
     }
 
     /**
-     * Proves a request that can't get its email's lock in time is refused like a limit, with the
-     * generic message, so a stuck request for one email turns its retries into quick 429s instead
-     * of server errors, and the response reveals nothing about other requests.
+     * Proves a request refused at the email lock does nothing else, so a stuck request for one
+     * email can't check limits or save a code while another request holds the lock.
      * <p>
-     * Cases: the lock wait ends with lock_timeout → generic TooManyRequestsException, no
-     * Retry-After; no limit checked, no code saved (specs/001-request-code/research.md R5;
-     * specs/001-request-code/contracts/auth-api.md 429).
+     * Cases: the lock refuses (EmailLock turned a lock_timeout into a 429) → the same exception;
+     * no limit checked, no code saved (specs/001-request-code/research.md R5).
      */
     @Test
-    void lockTimeoutIsRefusedWithTheGenericMessage() {
-        // Given: another request for the email holds the lock past lock_timeout
-        doThrow(new CannotAcquireLockException("canceling statement due to lock timeout"))
-                .when(lock).acquire("ana@x.com");
+    void lockRefusalStopsTheRequest() {
+        // Given: the email lock refuses
+        TooManyRequestsException refused = TooManyRequestsException.generic();
+        doThrow(refused).when(lock).lockOrRefuse("ana@x.com");
 
-        // When / Then: the request is refused with the generic message and no wait time
-        assertThatThrownBy(() -> service.request("ana@x.com", SOURCE))
-                .isInstanceOfSatisfying(TooManyRequestsException.class, exception -> {
-                    assertThat(exception.getMessage()).isEqualTo(TooManyRequestsException.GENERIC_MESSAGE);
-                    assertThat(exception.retryAfterSeconds()).isEmpty();
-                });
+        // When / Then: the refusal reaches the caller unchanged
+        assertThatThrownBy(() -> service.request("ana@x.com", SOURCE)).isSameAs(refused);
         // Then: nothing after the lock ran
         verify(limit, never()).check(any());
         verify(codes, never()).save(any());

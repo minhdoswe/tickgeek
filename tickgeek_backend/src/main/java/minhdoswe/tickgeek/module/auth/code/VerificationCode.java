@@ -66,6 +66,26 @@ public class VerificationCode {
         return code;
     }
 
+    /** An ACTIVE code is expired from its expiry instant on; a PENDING code has no expiry yet. */
+    public boolean isExpiredAt(Instant now) {
+        return expiresAt != null && !now.isBefore(expiresAt);
+    }
+
+    /** Counts a wrong try. Returns true when this try used up the code, which is then invalidated. */
+    public boolean recordWrongTry(int maxWrongTries) {
+        attemptCount++;
+        if (attemptCount >= maxWrongTries) {
+            status = CodeStatus.INVALIDATED;
+            return true;
+        }
+        return false;
+    }
+
+    public void markUsed(Instant now) {
+        status = CodeStatus.USED;
+        usedAt = now;
+    }
+
     public Long getId() {
         return id;
     }
@@ -92,6 +112,10 @@ public class VerificationCode {
 
     public Instant getExpiresAt() {
         return expiresAt;
+    }
+
+    public Instant getUsedAt() {
+        return usedAt;
     }
 
     public UUID getOutboxId() {

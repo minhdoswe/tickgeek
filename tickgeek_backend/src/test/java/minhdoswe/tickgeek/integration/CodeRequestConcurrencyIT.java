@@ -17,7 +17,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
-import minhdoswe.tickgeek.module.auth.code.CodeRequestLockRepository;
+import minhdoswe.tickgeek.module.auth.code.CodeLockRepository;
 import minhdoswe.tickgeek.module.auth.code.TooManyRequestsException;
 import minhdoswe.tickgeek.support.AbstractIntegrationTest;
 
@@ -41,7 +41,7 @@ class CodeRequestConcurrencyIT extends AbstractIntegrationTest {
     private static final Duration LOCK_WAIT_TIMEOUT = Duration.ofSeconds(10);
 
     @Autowired
-    private CodeRequestLockRepository lock;
+    private CodeLockRepository lock;
 
     @Autowired
     private PlatformTransactionManager transactionManager;

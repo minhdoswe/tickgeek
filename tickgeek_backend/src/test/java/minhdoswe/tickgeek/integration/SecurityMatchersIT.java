@@ -9,8 +9,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * Only the code request endpoint and the health check are public; everything else is denied
- * (specs/001-request-code/research.md R17).
+ * Only the code request and code check endpoints and the health check are public; everything else
+ * is denied (specs/001-request-code/research.md R17, specs/003-validate-code/research.md R16).
  */
 class SecurityMatchersIT extends AbstractIntegrationTest {
 
@@ -25,6 +25,21 @@ class SecurityMatchersIT extends AbstractIntegrationTest {
     void codeRequestNeedsNoToken() throws Exception {
         // When / Then: a request with no Authorization header is accepted
         requestCode("ana@x.com").andExpect(status().isAccepted());
+    }
+
+    /**
+     * Proves the code check endpoint works without a sign-in token, because the caller has no
+     * token until the code is checked.
+     * <p>
+     * Cases: POST /api/auth/code-verifications with no Authorization header and no live code →
+     * 400 INVALID_CODE, not 403 (specs/003-validate-code/research.md R16).
+     */
+    @Test
+    void codeVerificationNeedsNoToken() throws Exception {
+        // When / Then: a request with no Authorization header reaches the check
+        postJson("/api/auth/code-verifications", "{\"email\":\"ana@x.com\",\"code\":\"000000\"}")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").value("INVALID_CODE"));
     }
 
     /**
@@ -45,15 +60,14 @@ class SecurityMatchersIT extends AbstractIntegrationTest {
      * Proves every endpoint not listed in SecurityConfig's public lists is refused, so a new
      * endpoint stays closed until someone opens it on purpose.
      * <p>
-     * Cases: GET on the public path, POST /api/auth/code-verifications, /api/events, /actuator
-     * and / → 403 (specs/001-request-code/research.md R17).
+     * Cases: GET on the public paths, /api/events, /actuator and / → 403
+     * (specs/001-request-code/research.md R17).
      */
     @Test
     void everythingElseIsDenied() throws Exception {
-        // When / Then: the public path with the wrong method (GET, not POST) is denied
+        // When / Then: the public paths with the wrong method (GET, not POST) are denied
         mockMvc.perform(get("/api/auth/code-requests")).andExpect(status().isForbidden());
-        // When / Then: an auth endpoint that is not public on this branch is denied
-        postJson("/api/auth/code-verifications", "{}").andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/auth/code-verifications")).andExpect(status().isForbidden());
         // When / Then: other API paths, actuator and the root are denied
         mockMvc.perform(get("/api/events")).andExpect(status().isForbidden());
         mockMvc.perform(get("/actuator")).andExpect(status().isForbidden());

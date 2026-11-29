@@ -39,6 +39,9 @@ PENDING or ACTIVE ──new code requested──▶ INVALIDATED
 `ACTIVE` and `USED`, and the `sent_at`, `expires_at`, `used_at` and `attempt_count` columns, are
 in the schema but not written by any code yet.
 
+**Superseded**: 002 writes `ACTIVE`, `sent_at` and `expires_at`; 003 writes `USED`, `used_at` and
+`attempt_count` ([003 data-model](../003-validate-code/data-model.md)).
+
 ## outboxes
 
 | Column | Type | Rules |

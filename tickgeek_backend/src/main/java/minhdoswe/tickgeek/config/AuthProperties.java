@@ -9,12 +9,16 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 public record AuthProperties(
         Duration codeTtl,
         Limits limits,
+        Verification verification,
         String codeSecret) {
 
     public static final int MIN_SECRET_BYTES = 32;
+    /** Matches the V1 CHECK attempt_count BETWEEN 0 AND 5 (specs/003-validate-code/research.md R5). */
+    public static final int MAX_WRONG_TRIES_CEILING = 5;
 
     public AuthProperties {
         requireStrongSecret("tickgeek.auth.code-secret", codeSecret);
+        requireWrongTriesInRange(verification);
     }
 
     public long codeValidMinutes() {
@@ -27,11 +31,22 @@ public record AuthProperties(
         }
     }
 
+    private static void requireWrongTriesInRange(Verification verification) {
+        if (verification == null || verification.maxWrongTries() < 1
+                || verification.maxWrongTries() > MAX_WRONG_TRIES_CEILING) {
+            throw new IllegalStateException(
+                    "tickgeek.auth.verification.max-wrong-tries must be between 1 and " + MAX_WRONG_TRIES_CEILING);
+        }
+    }
+
     public record Limits(
             Duration window,
             Duration resendCooldown,
             int perEmailPerHour,
             int perSourcePerHour,
             int globalPerHour) {
+    }
+
+    public record Verification(int maxWrongTries) {
     }
 }

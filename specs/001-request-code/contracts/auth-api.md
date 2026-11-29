@@ -80,3 +80,7 @@ because the 10 minutes start only when the email is sent (research R16).
 
 The email form checks for an empty or malformed email in the browser before calling the
 backend. No cookies are set.
+
+> **Superseded by 003** ([003 contract](../../003-validate-code/contracts/auth-api.md)): the email
+> form no longer calls the backend, the sent message moves to `/sign-in/code`, and cookies are set
+> after a correct code.

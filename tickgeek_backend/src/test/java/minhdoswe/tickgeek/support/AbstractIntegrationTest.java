@@ -24,6 +24,7 @@ public abstract class AbstractIntegrationTest {
 
     public static final String CODE_SECRET = "test-code-secret-at-least-32-bytes-long";
     public static final String FRONTEND_SECRET = "test-frontend-secret-at-least-32-bytes";
+    public static final String JWT_SECRET = "test-jwt-secret-at-least-32-bytes-long";
     protected static final String DEFAULT_SOURCE = "203.0.113.7";
 
     @ServiceConnection
@@ -48,13 +49,15 @@ public abstract class AbstractIntegrationTest {
     static void secrets(DynamicPropertyRegistry registry) {
         registry.add("tickgeek.auth.code-secret", () -> CODE_SECRET);
         registry.add("tickgeek.frontend.secret", () -> FRONTEND_SECRET);
+        registry.add("tickgeek.auth.tokens.jwt-secret", () -> JWT_SECRET);
         registry.add("tickgeek.email.brevo.api-key", () -> "test-brevo-api-key");
         registry.add("tickgeek.email.brevo.sender-email", () -> "no-reply@tickgeek.test");
     }
 
     @BeforeEach
     void resetState() {
-        jdbc.execute("TRUNCATE outboxes, verification_codes RESTART IDENTITY CASCADE");
+        jdbc.execute("TRUNCATE outboxes, verification_codes, refresh_tokens, pending_registrations, users "
+                + "RESTART IDENTITY CASCADE");
         clock.reset();
         emailSender.reset();
         scheduler.clear();
