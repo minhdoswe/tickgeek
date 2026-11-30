@@ -7,9 +7,10 @@ the user made on 2026-11-28
 
 ## Summary
 
-The email form no longer calls the backend. It checks the email in the browser, saves it to
-`sessionStorage` and goes straight to `/sign-in/code`. The code screen sends 001's code request
-and shows its answer, then lets the user type the code into six boxes.
+The email form checks the email in the browser, sends 001's code request and waits for it. When
+the request is accepted, it saves the normalized email to `sessionStorage` and goes to
+`/sign-in/code`; when it is refused, it shows the refusal and stays. The code screen sends no
+request and lets the user type the code into six boxes.
 
 `POST /api/auth/code-verifications` takes the email's 001 advisory lock, then checks the code
 against its live code (HMAC, constant-time). A wrong try is counted, and the 5th one invalidates
@@ -80,7 +81,7 @@ Re-check after Phase 1: unchanged.
 |---|---|---|
 | JWT signing | HS256, `TICKGEEK_JWT_SECRET` | R6 |
 | User id | UUID v7 | data-model |
-| Redirect-first handoff | `sessionStorage` | R10 |
+| Sign-in handoff | Wait for the code request, then `sessionStorage` | R10 |
 | Response shape | 200 + `outcome` | R1 |
 | Concurrency | Reuse 001's per-email advisory lock | R2 |
 | Tokens on the frontend | httpOnly cookies set now. This changed a spec assumption, which was updated | R11 |
@@ -90,8 +91,13 @@ Re-check after Phase 1: unchanged.
 ## Changes to recorded decisions
 
 - **001 UI contract**: "/sign-in … On success shows 'We sent a 6-digit code…' on the same page"
-  and "No cookies are set". Now the email form makes no backend call, the sent message moves to
-  `/sign-in/code`, and cookies are set after a correct code (spec Clarifications, R10, R11).
+  and "No cookies are set". Now an accepted request takes the user to `/sign-in/code`, which
+  shows "We sent a code to …", and cookies are set after a correct code (spec Clarifications,
+  R10, R11).
+- **003 R10 and spec, 2026-11-28 version**: the user went to the code screen at once, and the
+  code screen sent the code request on mount and showed its answer. Since 2026-11-30 the email
+  form waits for the request and the code screen sends nothing. The "waking up the server"
+  notice is gone from both screens (spec Clarifications, FR-001 to FR-001c, R10).
 - **001 data model**: "`USED` … not written by any code yet". It now is (data-model.md).
 
 ## Resolved questions (user, 2026-11-28)
@@ -177,9 +183,9 @@ tickgeek_backend/
 tickgeek_frontend/
 ├── app/sign-in/code/page.tsx                   # NEW: Server Component shell
 ├── components/auth/
-│   ├── EmailForm.tsx                           # save to sessionStorage + router.push, no server action (R10)
-│   ├── CodeScreen.tsx                          # NEW (client): stored email, code request, notices
-│   ├── CodeForm.tsx                            # NEW (client): verify action, messages
+│   ├── EmailForm.tsx                           # wait for code request, then sessionStorage + router.push (R10)
+│   ├── CodeScreen.tsx                          # NEW (client): stored email, no request
+│   ├── CodeForm.tsx                            # NEW (client): verify action, messages, no wake-up notice
 │   └── CodeInput.tsx                           # NEW (client): six boxes (R12)
 ├── lib/auth/signInSession.ts                   # NEW: sessionStorage read/write with try/catch
 ├── action/authAction.ts                        # requestCodeAction(email); + verifyCodeAction (cookies, R11)

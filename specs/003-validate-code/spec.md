@@ -27,7 +27,7 @@ check (moving to a dashboard, the name step for new users) is a later feature.
 
 - Q: Should the redirect wait for the code request's answer? → A: No. The user goes to the code
   screen as soon as they continue, before the code request has answered. A refusal of the code
-  request is shown on the code screen.
+  request is shown on the code screen. *(Replaced on 2026-11-30, see below.)*
 - Q: What does "create user" mean for a known user? → A: It was a typo. A known user gets an
   access token and a refresh token; nothing is created at sign-in.
 - Q: How long is a registration token valid by default? → A: 30 minutes, configurable.
@@ -38,31 +38,43 @@ check (moving to a dashboard, the name step for new users) is a later feature.
   days (set in `application.yml`). Each sign-in adds its own refresh token (per device); other
   devices stay signed in.
 
+### Session 2026-11-30
+
+- Q: Should the redirect wait for the code request's answer? → A: Yes. The sign-in screen sends
+  the code request and waits. It goes to the code screen only when the request is accepted; a
+  refusal is shown on the sign-in screen. The code screen sends no request.
+- Q: What does the user see while a request runs slowly? → A: Only a loading state on the
+  button. The "waking up the server" notice is removed from the sign-in and code screens.
+- Q: What does the code screen say about the sent code? → A: "We sent a code to <email>.",
+  without the code's lifetime.
+
 ## User Scenarios & Testing *(mandatory)*
 
-### User Story 1 - Go to the code screen right after asking for a code (Priority: P1)
+### User Story 1 - Go to the code screen once the code request is accepted (Priority: P1)
 
-After the user enters their email and continues, TickGeek takes them straight to the code
-screen. It does not wait for the code request to answer or for the email to be delivered. The
-screen names the email, shows six single-digit boxes and a "Verify" button, and shows what
-happened to the code request once it answers.
+After the user enters their email and continues, TickGeek sends the code request and keeps the
+user on the sign-in screen, with a loading state on the Continue button, until the request
+answers. If the request is accepted, TickGeek takes the user to the code screen, which names the
+email and shows six single-digit boxes and a "Verify" button. If it is refused, the user stays on
+the sign-in screen and sees why. The email does not have to be delivered before the redirect.
 
 **Why this priority**: The user needs somewhere to type the code; every other story starts here.
 
-**Independent Test**: Slow down the code request for `ana@example.com`; confirm the code screen
-appears before the request answers, names `ana@example.com` and shows six empty boxes, and then
-shows the sent message once the request is accepted.
+**Independent Test**: Slow down the code request for `ana@example.com`; confirm the Continue
+button shows a loading state and the sign-in screen stays until the request answers, then the
+code screen appears, names `ana@example.com` and shows six empty boxes.
 
 **Acceptance Scenarios**:
 
 1. **Given** the sign-in screen, **When** the user enters `ana@example.com` and continues,
-   **Then** they are taken to the code screen at once, before the code request has answered.
-2. **Given** the code screen and the code request is accepted, **When** the answer arrives,
-   **Then** the screen shows "We sent a 6-digit code to ana@example.com. It is valid for 10
-   minutes."
-3. **Given** the code screen and the code request is refused (cooldown, limits or a bad email
-   from 001), **When** the answer arrives, **Then** the screen shows the refusal message from 001
-   and a link back to the sign-in screen.
+   **Then** the Continue button shows a loading state and cannot be pressed again until the
+   code request answers. No other message is shown while it waits.
+2. **Given** the code request for `ana@example.com` is accepted, **When** the answer arrives,
+   **Then** the user is taken to the code screen, which shows "We sent a code to
+   ana@example.com." and a link back to the sign-in screen.
+3. **Given** the code request is refused (cooldown, limits or a bad email from 001), **When** the
+   answer arrives, **Then** the user stays on the sign-in screen and sees the refusal message
+   from 001; no redirect happens.
 4. **Given** the sign-in screen, **When** the email box is empty or plainly not an email, **Then**
    the user stays on the sign-in screen and sees the existing message from 001; no redirect
    happens.
@@ -184,8 +196,11 @@ refused afterwards.
   normalized email from 001.
 - **Account created by someone else between code request and check**: the outcome follows
   whether an account exists at the moment of the check.
-- **Server slow to wake up**: the screen shows the same "waking up the server" notice as the
-  email screen while the check is running, and the "Verify" button cannot be pressed twice.
+- **Server slow to answer** (for example while it wakes up): the sign-in and code screens show
+  only the loading state on their button, which cannot be pressed twice. No other notice is
+  shown, however long the request takes.
+- **Code request refused by the cooldown while an earlier code is still live**: the user stays
+  on the sign-in screen. Once the wait is over, a new request replaces the earlier code (001).
 - **Refusals before a correct code**: wrong, expired, used, replaced and not-yet-live codes give
   the same message for known and unknown emails, so they reveal nothing about whether an
   account exists (001 FR-004).
@@ -195,11 +210,15 @@ refused afterwards.
 ### Functional Requirements
 
 - **FR-001**: When the user continues with an email that passes the sign-in screen's own check,
-  the frontend MUST take them to the code screen at once, without waiting for the code request
-  to answer or the code email to be delivered.
-- **FR-001a**: The code screen MUST show the answer to the code request when it arrives: the
-  sent message from 001 when accepted, or 001's refusal message and a way back to the sign-in
-  screen when refused.
+  the sign-in screen MUST send the code request and wait for its answer, with the Continue
+  button in a loading state that cannot be pressed again. It MUST NOT wait for the code email to
+  be delivered.
+- **FR-001a**: When the code request is accepted, the frontend MUST take the user to the code
+  screen. When it is refused, the frontend MUST keep the user on the sign-in screen and show
+  001's refusal message.
+- **FR-001b**: The code screen MUST NOT send a code request, including on reload.
+- **FR-001c**: While a code request or a code check is running, the screen MUST show only the
+  loading state on its button and no other notice.
 - **FR-002**: The code screen MUST show the email the code was sent to, six boxes that each take
   one digit, and a "Verify" button.
 - **FR-003**: The boxes MUST accept only digits, move focus forward after a digit and back on
@@ -252,8 +271,8 @@ refused afterwards.
 
 ### Measurable Outcomes
 
-- **SC-001**: The code screen appears within 1 second of the user continuing, whether or not
-  the code request has answered or the email has been delivered.
+- **SC-001**: The code screen appears within 1 second of the code request being accepted,
+  whether or not the email has been delivered.
 - **SC-002**: No code is ever accepted after 5 wrong tries, after its 10-minute lifetime, or a
   second time.
 - **SC-003**: An incomplete code never reaches the check: 100% of submits with fewer than six

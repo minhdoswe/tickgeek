@@ -9,7 +9,7 @@ const EMAIL_VERIFIED_NOTICE = "Email verified.";
 
 export type CodeRequestState = FormState & { email?: string };
 
-/** Sends the code request from the code screen; `email` is the backend's normalized email. */
+/** Sends the code request from the email form; `email` is the backend's normalized email. */
 export async function requestCodeAction(email: string): Promise<CodeRequestState> {
   try {
     const sent = await requestCode(email);

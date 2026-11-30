@@ -12,7 +12,6 @@ type CodeFormState = FormState & { refusals: number };
 
 const INITIAL_STATE: CodeFormState = { refusals: 0 };
 const INCOMPLETE_MESSAGE = "Enter the full 6-digit code.";
-const SLOW_AFTER_MS = 5000;
 
 async function verify(previous: CodeFormState, formData: FormData): Promise<CodeFormState> {
   const next = await verifyCodeAction(previous, formData);
@@ -24,19 +23,6 @@ type Props = { email: string };
 export default function CodeForm({ email }: Props) {
   const [state, formAction, pending] = useActionState(verify, INITIAL_STATE);
   const [localError, setLocalError] = useState<string>();
-  const [slow, setSlow] = useState(false);
-
-  useEffect(() => {
-    if (!pending) {
-      return;
-    }
-    const timer = setTimeout(() => setSlow(true), SLOW_AFTER_MS);
-    return () => {
-      clearTimeout(timer);
-      setSlow(false);
-    };
-  }, [pending]);
-
   useEffect(() => {
     if (state.notice) {
       clearSignInSession();
@@ -71,11 +57,6 @@ export default function CodeForm({ email }: Props) {
       {state.notice && (
         <p className="muted" role="status">
           {state.notice}
-        </p>
-      )}
-      {pending && slow && (
-        <p className="muted" role="status">
-          Waking up the server, please wait. This can take up to a minute.
         </p>
       )}
       <button type="submit" disabled={pending}>
