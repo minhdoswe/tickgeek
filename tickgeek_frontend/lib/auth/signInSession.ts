@@ -3,7 +3,7 @@
  * (specs/003-validate-code/research.md R10). Storage can be unavailable (private mode, blocked
  * site data); then every read finds nothing.
  */
-export type SignInSession = { email: string; requested?: boolean };
+export type SignInSession = { email: string };
 
 const KEY = "tickgeek.signIn";
 

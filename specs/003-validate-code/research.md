@@ -124,22 +124,37 @@ users.findByEmail(email)
   (per device, FR-008b).
 - All writes (code used, refresh token or registration) commit together with the code check.
 
-## R10. Frontend handoff: sessionStorage (user)
+## R10. Frontend handoff: wait for the code request, then sessionStorage (user)
 
-- **Decision**: `EmailForm` keeps its browser-side email check. When the email passes, it stores
-  `{ email }` under `tickgeek.signIn` in `sessionStorage` and calls
-  `router.push("/sign-in/code")` at once, without calling the backend.
-- `/sign-in/code` (`CodeScreen`, client) reads that value on mount:
+- **Decision**: `EmailForm` keeps its browser-side email check. When the email passes, it calls
+  `requestCodeAction(email)` through `useActionState` and waits for the answer. Meanwhile
+  Continue is disabled and reads "Sending…", and no other message is shown, however long the
+  request takes (FR-001c).
+  - Accepted → it stores `{ email }` under `tickgeek.signIn` in `sessionStorage`, using the
+    normalized email from the response, then calls `router.push("/sign-in/code")`.
+  - Refused → it stays on `/sign-in` and shows 001's refusal message under the email box.
+- `/sign-in/code` (`CodeScreen`, client) sends no request (FR-001b). On mount it reads the stored
+  email:
   - Nothing stored → `router.replace("/sign-in")` (US1 scenario 5).
-  - Stored, and no `requested` flag → calls `requestCodeAction(email)`, sets `requested: true`,
-    and shows the 001 sent message or the refusal with a link back to `/sign-in` (FR-001a).
-    The flag stops a reload from sending a second code request.
-- Every `sessionStorage` access is wrapped in `try/catch`. If storage is unavailable, the screen
-  acts as if nothing is stored.
-- The email is shown as typed until the code request answers, then as the normalized email from
-  the response, which is also stored for the check.
-- **Alternatives**: query string (email in history, logs and Referer); cookie set by a server
-  action first (waits for a round trip).
+  - Stored → it shows "We sent a code to {email}.", a link back to `/sign-in` and the code form.
+    A reload shows the same screen.
+- The `requested` flag is removed. The code screen never sends a request, so neither a reload
+  nor React Strict Mode's second effect run has anything to repeat.
+- Every `sessionStorage` access is wrapped in `try/catch`. If storage is unavailable, the code
+  screen acts as if nothing is stored and sends the user back to `/sign-in`. The code email has
+  already gone out by then.
+- The "Waking up the server" notice is removed from both screens. `EmailForm` and `CodeForm`
+  show only their loading button.
+- **Alternatives**:
+  - Redirect at once and let the code screen send the request on mount (the 2026-11-28
+    decision). The code screen appeared sooner, but it owned the sending and needed the
+    `requested` flag to skip a second request on reload.
+  - Redirect at once, with the email form starting the request and handing the pending promise
+    to the code screen in memory. The answer then had to cross from one screen to the other.
+  - Query string (email in history, logs and Referer).
+  - Cookie set by `requestCodeAction`. It was first rejected because it waited for a round trip.
+    The form now waits anyway, so that reason no longer holds; `sessionStorage` stays because
+    only the browser reads the value.
 
 ## R11. Tokens on the frontend: httpOnly cookies (user)
 

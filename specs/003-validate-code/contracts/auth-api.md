@@ -76,8 +76,8 @@ for the same email still holds the email's lock after 2 seconds (research R2).
 
 | Route | Shows | Notes |
 |---|---|---|
-| `/sign-in` | Email form | Checks the email in the browser, saves it to `sessionStorage` and goes to `/sign-in/code` at once. No backend call here any more (research R10) |
-| `/sign-in/code` | Code screen | Sends the code request on first load and shows its answer: the 001 sent message, or the refusal plus a link back to `/sign-in`. Six digit boxes and a "Verify" button. Without a stored email → redirects to `/sign-in` |
+| `/sign-in` | Email form | Checks the email in the browser, then sends the code request and waits, with Continue showing "Sending…". Accepted → saves the normalized email to `sessionStorage` and goes to `/sign-in/code`. Refused → stays and shows the 001 refusal (research R10) |
+| `/sign-in/code` | Code screen | Sends no request. Shows "We sent a code to {email}." with a link back to `/sign-in`, six digit boxes and a "Verify" button. Without a stored email → redirects to `/sign-in` |
 
 After a successful check the page stays on `/sign-in/code` and shows "You're signed in." or
 "Email verified.".
