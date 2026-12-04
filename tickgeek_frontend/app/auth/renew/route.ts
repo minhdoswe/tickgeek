@@ -2,16 +2,11 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import type { NextRequest } from "next/server";
 import { ACCESS_COOKIE, clearSessionCookies } from "@/lib/auth/authCookies";
-import { HOME, SIGN_IN } from "@/lib/auth/routeRules";
+import { SIGN_IN, safeRenewReturn } from "@/lib/auth/routeRules";
 
 /** Marks a renewal in progress; a second hit while it is set means renewal didn't help. */
 const RENEWING_COOKIE = "tg_renewing";
 const RENEWING_SECONDS = 10;
-
-/** Accepts only a same-site path, so this route can't send anyone to another site. */
-function safeNext(next: string | null): string {
-  return next && next.startsWith("/") && !next.startsWith("//") && !next.startsWith("/\\") ? next : HOME;
-}
 
 /**
  * Reached when the backend refused the access token during a page render, where cookies can't be
@@ -33,5 +28,5 @@ export async function GET(request: NextRequest) {
     path: "/",
     maxAge: RENEWING_SECONDS,
   });
-  redirect(safeNext(request.nextUrl.searchParams.get("next")));
+  redirect(safeRenewReturn(request.nextUrl.searchParams.get("next")));
 }
