@@ -95,17 +95,18 @@ class SecurityMatchersIT extends AbstractIntegrationTest {
      * Proves every endpoint not listed in SecurityConfig's public lists is refused, so a new
      * endpoint stays closed until someone opens it on purpose.
      * <p>
-     * Cases: GET on the public paths, /api/events, /actuator and / → 403
-     * (specs/001-request-code/research.md R17).
+     * Cases: anonymous GET on the public paths, /api/events, /actuator and / → 401. Since the
+     * bearer-token filter was added (specs/004-complete-registration/research.md R6), an anonymous
+     * caller gets its 401 entry point instead of 403 (specs/001-request-code/research.md R17).
      */
     @Test
     void everythingElseIsDenied() throws Exception {
         // When / Then: the public paths with the wrong method (GET, not POST) are denied
-        mockMvc.perform(get("/api/auth/code-requests")).andExpect(status().isForbidden());
-        mockMvc.perform(get("/api/auth/code-verifications")).andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/auth/code-requests")).andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/auth/code-verifications")).andExpect(status().isUnauthorized());
         // When / Then: other API paths, actuator and the root are denied
-        mockMvc.perform(get("/api/events")).andExpect(status().isForbidden());
-        mockMvc.perform(get("/actuator")).andExpect(status().isForbidden());
-        mockMvc.perform(get("/")).andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/events")).andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/actuator")).andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/")).andExpect(status().isUnauthorized());
     }
 }
