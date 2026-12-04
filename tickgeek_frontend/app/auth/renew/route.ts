@@ -9,8 +9,14 @@ const RENEWING_COOKIE = "tg_renewing";
 const RENEWING_SECONDS = 10;
 
 /** Accepts only a same-site path, so this route can't send anyone to another site. */
-function safeNext(next: string | null): string {
-  return next && next.startsWith("/") && !next.startsWith("//") && !next.startsWith("/\\") ? next : HOME;
+function safeNext(next: string | null, origin: string): string {
+  if (!next) return HOME;
+  try {
+    const url = new URL(next, origin);
+    return url.origin === origin ? url.pathname + url.search : HOME;
+  } catch {
+    return HOME;
+  }
 }
 
 /**
@@ -33,5 +39,5 @@ export async function GET(request: NextRequest) {
     path: "/",
     maxAge: RENEWING_SECONDS,
   });
-  redirect(safeNext(request.nextUrl.searchParams.get("next")));
+  redirect(safeNext(request.nextUrl.searchParams.get("next"), request.nextUrl.origin));
 }
