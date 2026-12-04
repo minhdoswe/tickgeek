@@ -27,17 +27,20 @@ tickgeek:
     code-ttl: 10m
     limits:
       window: 1h
-      resend-cooldown: 60s
+      resend-cooldown: 0s
       per-email-per-hour: 5
-      per-source-per-hour: 20
+      per-source-per-hour: 200
       global-per-hour: 1000
     code-secret: ${TICKGEEK_AUTH_CODE_SECRET}
     verification:
       max-wrong-tries: 5
+    registration:
+      name-max-length: 50
     tokens:
       access-ttl: 10m
       refresh-ttl: 7d
       registration-ttl: 30m
+      refresh-reuse-grace: 30s
       jwt-secret: ${TICKGEEK_JWT_SECRET}
   email:
     max-attempts: 5
