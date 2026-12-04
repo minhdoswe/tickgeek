@@ -4,6 +4,7 @@ import java.time.Duration;
 
 import minhdoswe.tickgeek.config.AuthProperties;
 import minhdoswe.tickgeek.config.EmailProperties;
+import minhdoswe.tickgeek.config.RegistrationProperties;
 import minhdoswe.tickgeek.config.TokenProperties;
 
 /** The production defaults from application.yaml, for unit tests. */
@@ -25,8 +26,12 @@ public final class TestProperties {
     }
 
     public static TokenProperties tokens() {
-        return new TokenProperties(
-                Duration.ofMinutes(10), Duration.ofDays(7), Duration.ofMinutes(30), AbstractIntegrationTest.JWT_SECRET);
+        return new TokenProperties(Duration.ofMinutes(10), Duration.ofDays(7), Duration.ofMinutes(30),
+                Duration.ofSeconds(30), AbstractIntegrationTest.JWT_SECRET);
+    }
+
+    public static RegistrationProperties registration() {
+        return new RegistrationProperties(50);
     }
 
     public static EmailProperties email() {

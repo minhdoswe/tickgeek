@@ -27,22 +27,26 @@ tickgeek:
     code-ttl: 10m
     limits:
       window: 1h
-      resend-cooldown: 60s
+      resend-cooldown: 0s
       per-email-per-hour: 5
-      per-source-per-hour: 20
+      per-source-per-hour: 200
       global-per-hour: 1000
-    code-secret: ${TICKGEEK_AUTH_CODE_SECRET}
+    # Dev-only default, committed on purpose. Never use it outside the local profile.
+    code-secret: ${TICKGEEK_AUTH_CODE_SECRET:c7ee966ee317251ffedb1051ed5475f8b035c8827dd16fe918b58560180bcc3b}
     verification:
       max-wrong-tries: 5
+    registration:
+      name-max-length: 50
     tokens:
       access-ttl: 10m
       refresh-ttl: 7d
       registration-ttl: 30m
-      jwt-secret: ${TICKGEEK_JWT_SECRET}
+      refresh-reuse-grace: 30s
+      jwt-secret: ${TICKGEEK_JWT_SECRET:3c3ae52bc101b0fff8698f72ab43280737d530e99da59ba7ff697d692ae2d39b}
   email:
     max-attempts: 5
     retry-base-delay: 5s
     claim-lease: 1m
     sweep-interval: 1m
   frontend:
-    secret: ${FRONTEND_SECRET}
+    secret: ${FRONTEND_SECRET:cdce97bfb85b60ebc3fa2b51a70e30ddf74729ee9bd5910d9c3b7845ecca4cd3}

@@ -56,8 +56,8 @@ public abstract class AbstractIntegrationTest {
 
     @BeforeEach
     void resetState() {
-        jdbc.execute("TRUNCATE outboxes, verification_codes, refresh_tokens, pending_registrations, users "
-                + "RESTART IDENTITY CASCADE");
+        jdbc.execute("TRUNCATE outboxes, verification_codes, refresh_tokens, pending_registrations, users, "
+                + "blocked_name_words RESTART IDENTITY CASCADE");
         clock.reset();
         emailSender.reset();
         scheduler.clear();

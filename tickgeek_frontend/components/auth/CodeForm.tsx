@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useEffect, useState, type SubmitEvent } from "react";
+import { useRouter } from "next/navigation";
 import { verifyCodeAction } from "@/action/authAction";
 import type { FormState } from "@/action/formState";
 import CodeInput, { CODE_LENGTH } from "@/components/auth/CodeInput";
@@ -21,13 +22,15 @@ async function verify(previous: CodeFormState, formData: FormData): Promise<Code
 type Props = { email: string };
 
 export default function CodeForm({ email }: Props) {
+  const router = useRouter();
   const [state, formAction, pending] = useActionState(verify, INITIAL_STATE);
   const [localError, setLocalError] = useState<string>();
   useEffect(() => {
-    if (state.notice) {
+    if (state.next) {
       clearSignInSession();
+      router.replace(state.next);
     }
-  }, [state.notice]);
+  }, [state.next, router]);
 
   function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     const code = new FormData(event.currentTarget).get("code");
@@ -52,11 +55,6 @@ export default function CodeForm({ email }: Props) {
       {!localError && state.error && !state.fields && (
         <p className="error" role="alert">
           {state.error.message}
-        </p>
-      )}
-      {state.notice && (
-        <p className="muted" role="status">
-          {state.notice}
         </p>
       )}
       <button type="submit" disabled={pending}>

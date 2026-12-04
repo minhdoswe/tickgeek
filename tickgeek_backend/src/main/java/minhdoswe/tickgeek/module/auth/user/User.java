@@ -10,7 +10,7 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 
-/** A TickGeek account. Read only in this feature; the registration feature creates them. */
+/** A TickGeek account, created by the name step (specs/004-complete-registration/research.md R8). */
 @Entity
 @Table(name = "users")
 public class User {
@@ -32,6 +32,15 @@ public class User {
     private Instant createdAt;
 
     protected User() {
+    }
+
+    /** A new account; the email is already normalized and the names already cleaned. */
+    public static User create(String email, String firstName, String lastName) {
+        User user = new User();
+        user.email = email;
+        user.firstName = firstName;
+        user.lastName = lastName;
+        return user;
     }
 
     public UUID getId() {

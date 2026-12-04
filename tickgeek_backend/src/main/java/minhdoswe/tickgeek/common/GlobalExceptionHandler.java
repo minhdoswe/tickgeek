@@ -16,8 +16,8 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
-    static final String VALIDATION_FAILED = "VALIDATION_FAILED";
-    private static final String VALIDATION_MESSAGE = "Please check the highlighted fields.";
+    public static final String VALIDATION_FAILED = "VALIDATION_FAILED";
+    public static final String VALIDATION_MESSAGE = "Please check the highlighted fields.";
     private static final String UNREADABLE_MESSAGE = "The request body is not valid JSON.";
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
@@ -39,6 +39,6 @@ public class GlobalExceptionHandler {
         ResponseEntity.BodyBuilder response = ResponseEntity.status(exception.status());
         exception.retryAfterSeconds()
                 .ifPresent(seconds -> response.header(HttpHeaders.RETRY_AFTER, String.valueOf(seconds)));
-        return response.body(ErrorResponse.of(exception.error(), exception.getMessage()));
+        return response.body(new ErrorResponse(exception.error(), exception.getMessage(), exception.fields()));
     }
 }

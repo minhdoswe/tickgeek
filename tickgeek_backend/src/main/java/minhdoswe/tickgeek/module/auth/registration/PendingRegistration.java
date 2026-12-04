@@ -39,7 +39,6 @@ public class PendingRegistration {
     @Column(name = "expires_at", nullable = false)
     private Instant expiresAt;
 
-    /** Written by the later name step. */
     @Column(name = "used_at")
     private Instant usedAt;
 
@@ -54,6 +53,16 @@ public class PendingRegistration {
         registration.createdAt = now;
         registration.expiresAt = expiresAt;
         return registration;
+    }
+
+    /** A registration token works while its row is ACTIVE and not expired. */
+    public boolean isUsableAt(Instant now) {
+        return status == PendingRegistrationStatus.ACTIVE && expiresAt.isAfter(now);
+    }
+
+    public void markUsed(Instant now) {
+        status = PendingRegistrationStatus.USED;
+        usedAt = now;
     }
 
     public String getEmail() {

@@ -19,13 +19,17 @@ export class ApiError extends Error {
 export type ApiRequest = {
   method?: "GET" | "POST";
   body?: unknown;
+  /** Sent as a bearer token, for endpoints that need a signed-in user. */
+  accessToken?: string;
+  /** The client IP when the caller has the request at hand (the proxy); otherwise read from headers(). */
+  clientIp?: string;
 };
 
 /** Calls the backend from server code. Throws ApiError for any non-2xx response. */
 export async function apiFetch<T>(path: string, request: ApiRequest = {}): Promise<T> {
   const response = await fetch(`${process.env.API_URL}${path}`, {
     method: request.method ?? "GET",
-    headers: await requestHeaders(),
+    headers: await requestHeaders(request),
     body: request.body === undefined ? undefined : JSON.stringify(request.body),
     cache: "no-store",
   });
@@ -35,16 +39,20 @@ export async function apiFetch<T>(path: string, request: ApiRequest = {}): Promi
   return response.status === NO_CONTENT ? (undefined as T) : ((await response.json()) as T);
 }
 
-async function requestHeaders(): Promise<Headers> {
+async function requestHeaders({ accessToken, clientIp: knownClientIp }: ApiRequest): Promise<Headers> {
   const secret = process.env.FRONTEND_SECRET;
   if (!secret) {
     throw new Error("FRONTEND_SECRET is not set");
   }
-  return new Headers({
+  const headers = new Headers({
     "Content-Type": "application/json",
-    "X-Tickgeek-Client-Ip": await clientIp(),
+    "X-Tickgeek-Client-Ip": knownClientIp ?? (await clientIp()),
     "X-Tickgeek-Frontend-Secret": secret,
   });
+  if (accessToken) {
+    headers.set("Authorization", `Bearer ${accessToken}`);
+  }
+  return headers;
 }
 
 async function toApiError(response: Response): Promise<ApiError> {
