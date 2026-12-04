@@ -3,9 +3,8 @@
 import { requestCode, verifyCode } from "@/lib/api/auth";
 import { setOutcomeCookies } from "@/lib/auth/authCookies";
 import { formText, toFormState, type FormState } from "@/action/formState";
+import { HOME, NAME_STEP } from "@/lib/auth/routeRules";
 
-const SIGNED_IN_NOTICE = "You're signed in.";
-const EMAIL_VERIFIED_NOTICE = "Email verified.";
 
 export type CodeRequestState = FormState & { email?: string };
 
@@ -22,12 +21,15 @@ export async function requestCodeAction(email: string): Promise<CodeRequestState
   }
 }
 
-/** Checks the code and keeps the returned tokens in httpOnly cookies; no token reaches the page. */
+/**
+ * Checks the code and keeps the returned tokens in httpOnly cookies; no token reaches the page.
+ * Returns where to go next (specs/004-complete-registration/research.md R14).
+ */
 export async function verifyCodeAction(_state: FormState, formData: FormData): Promise<FormState> {
   try {
     const result = await verifyCode(formText(formData, "email"), formText(formData, "code"));
     await setOutcomeCookies(result);
-    return { notice: result.outcome === "SIGNED_IN" ? SIGNED_IN_NOTICE : EMAIL_VERIFIED_NOTICE };
+    return { next: result.outcome === "SIGNED_IN" ? HOME : NAME_STEP };
   } catch (error) {
     return toFormState(error);
   }

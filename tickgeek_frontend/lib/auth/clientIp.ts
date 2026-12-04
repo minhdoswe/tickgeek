@@ -8,7 +8,7 @@ export const UNKNOWN_IP = "unknown";
  * The incoming X-Forwarded-For is never trusted, because clients can set it
  * (specs/001-request-code/research.md R6).
  */
-function clientIpFrom(requestHeaders: Headers): string {
+export function clientIpFrom(requestHeaders: Headers): string {
   const headerName = process.env.CLIENT_IP_HEADER;
   const value = headerName ? requestHeaders.get(headerName)?.trim() : undefined;
   return value && isIP(value) !== 0 ? value : UNKNOWN_IP;

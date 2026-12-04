@@ -9,8 +9,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * Only the code request and code check endpoints and the health check are public; everything else
- * is denied (specs/001-request-code/research.md R17, specs/003-validate-code/research.md R16).
+ * The auth endpoints and the health check are public, GET /api/users/me needs an access token, and
+ * everything else is denied (specs/001-request-code/research.md R17,
+ * specs/003-validate-code/research.md R16, specs/004-complete-registration/research.md R6).
  */
 class SecurityMatchersIT extends AbstractIntegrationTest {
 
@@ -54,6 +55,40 @@ class SecurityMatchersIT extends AbstractIntegrationTest {
         mockMvc.perform(get("/api/health"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("UP"));
+    }
+
+    /**
+     * Proves the name step and session endpoints work without an access token, because they carry
+     * their own token in the body.
+     * <p>
+     * Cases: registration lookup and registration with an unknown token → 400 REGISTRATION_EXPIRED;
+     * token refresh with an unknown token → 401 REFRESH_REJECTED; sign-out → 204; none is 403
+     * (specs/004-complete-registration/contracts/auth-api.md).
+     */
+    @Test
+    void nameStepAndSessionEndpointsNeedNoAccessToken() throws Exception {
+        // When / Then: each endpoint reaches its own check
+        String token = "{\"registrationToken\":\"unknown\",\"firstName\":\"Bo\",\"lastName\":\"Nguyen\"}";
+        postJson("/api/auth/registration-lookups", token)
+                .andExpect(jsonPath("$.error").value("REGISTRATION_EXPIRED"));
+        postJson("/api/auth/registrations", token)
+                .andExpect(jsonPath("$.error").value("REGISTRATION_EXPIRED"));
+        postJson("/api/auth/token-refreshes", "{\"refreshToken\":\"unknown\"}")
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.error").value("REFRESH_REJECTED"));
+        postJson("/api/auth/sign-outs", "{\"refreshToken\":\"unknown\"}").andExpect(status().isNoContent());
+    }
+
+    /**
+     * Proves the account endpoint needs a sign-in, and tells a caller without one to authenticate.
+     * <p>
+     * Cases: GET /api/users/me with no Authorization header → 401
+     * (specs/004-complete-registration/research.md R6).
+     */
+    @Test
+    void accountNeedsAnAccessToken() throws Exception {
+        // When / Then: no token is refused as unauthenticated
+        mockMvc.perform(get("/api/users/me")).andExpect(status().isUnauthorized());
     }
 
     /**

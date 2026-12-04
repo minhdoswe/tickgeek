@@ -7,6 +7,8 @@ export type FormState = {
   error?: { code: ApiErrorCode | "UNKNOWN"; message: string };
   fields?: FieldErrors;
   notice?: string;
+  /** Where to go after success; the form navigates there. */
+  next?: string;
 };
 
 
