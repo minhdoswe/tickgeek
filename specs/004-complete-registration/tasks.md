@@ -151,7 +151,7 @@ submit the correct code; the browser ends on `/` showing "Ana" (quickstart "Rout
   token with an issue time in the past instead, and say so in the test's Javadoc.
 - [X] T010 [P] [US1] `BT/module/auth/user/UserServiceTest.java`: existing user → `MeResponse`
   with the account's fields; unknown id → `AccountNotFoundException`.
-- [ ] T011 [P] [US1] `BT/integration/SecurityMatchersIT.java`: add `GET /api/users/me` without a
+- [X] T011 [P] [US1] `BT/integration/SecurityMatchersIT.java`: add `GET /api/users/me` without a
   token → 401 (not 403), and `POST /api/users/me` → 403 (still denied). Update the class Javadoc
   to cite `specs/004-complete-registration/research.md R6`.
 
@@ -539,7 +539,7 @@ alarm and sign-out revoke the chain.
 - [X] T060 [P] Update `specs/004-complete-registration/research.md` R1 and R6 with what T009 and
   T056 found (the clock-skew default and `headers()` in the proxy), turning "inferred" into
   "checked" or correcting the text.
-- [ ] T061 Run `./mvnw verify` in `tickgeek_backend` (tests plus the 80% coverage gate) and
+- [X] T061 Run `./mvnw verify` in `tickgeek_backend` (tests plus the 80% coverage gate) and
   `npm run lint && npm run build` in `tickgeek_frontend`; fix what fails.
 - [ ] T062 Walk through every scenario in `specs/004-complete-registration/quickstart.md` with
   `docker compose up --build` and the 1-minute access token override; note any scenario that

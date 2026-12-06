@@ -1,10 +1,15 @@
 package minhdoswe.tickgeek.integration;
 
-import org.junit.jupiter.api.Test;
+import java.util.UUID;
 
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+
+import minhdoswe.tickgeek.module.auth.token.AccessTokenIssuer;
 import minhdoswe.tickgeek.support.AbstractIntegrationTest;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -14,6 +19,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * specs/003-validate-code/research.md R16, specs/004-complete-registration/research.md R6).
  */
 class SecurityMatchersIT extends AbstractIntegrationTest {
+
+    @Autowired
+    private AccessTokenIssuer accessTokens;
 
     /**
      * Proves the code request endpoint works without a sign-in token, so a person who isn't
@@ -89,6 +97,24 @@ class SecurityMatchersIT extends AbstractIntegrationTest {
     void accountNeedsAnAccessToken() throws Exception {
         // When / Then: no token is refused as unauthenticated
         mockMvc.perform(get("/api/users/me")).andExpect(status().isUnauthorized());
+    }
+
+    /**
+     * Proves a valid access token opens the account endpoint for GET only.
+     * <p>
+     * Cases: POST /api/users/me with a valid access token → 403. Without a token the same request
+     * gets the 401 entry point, like every denied path (specs/004-complete-registration/research.md
+     * R6).
+     */
+    @Test
+    void accountAllowsOnlyGetEvenWithAToken() throws Exception {
+        // Given: a valid access token; no account row is needed because the filter chain refuses the
+        // request before any lookup
+        String token = accessTokens.issue(UUID.randomUUID(), clock.instant()).getTokenValue();
+
+        // When / Then: POST is still refused for a signed-in caller
+        mockMvc.perform(post("/api/users/me").header("Authorization", "Bearer " + token))
+                .andExpect(status().isForbidden());
     }
 
     /**
