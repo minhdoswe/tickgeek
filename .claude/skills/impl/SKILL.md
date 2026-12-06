@@ -14,7 +14,8 @@ If that is empty, implement the proposal most recently agreed in this conversati
 proposal was agreed, or it is unclear which one is meant, ask instead of guessing.
 
 - Stay within that scope. If the work turns out to need something the proposal did not cover
-  (a schema change, reversing a decision in `specs/`, another module), stop and ask first.
+  (a schema change, reversing a recorded decision listed in `CLAUDE.md`, another module), stop
+  and ask first.
 - This permission covers this request only. Once it is done, the rule in `CLAUDE.md` applies
   again: no more code changes until the next `/impl`.
 - When finished, list the files you changed and the tests you ran, with their results.
