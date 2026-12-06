@@ -14,7 +14,7 @@ then give their first and last name. See [the auth API](tickgeek_backend/docs/ap
 After the code, a known user lands on `/` and a new user on `/sign-in/name`. `tickgeek_frontend/proxy.ts`
 decides who may open which page and renews the 10-minute access token with the refresh token
 before a page renders; `/auth/renew` handles a token the backend refuses during a render. Routes,
-cookies and endpoints are in [the 004 contract](specs/004-complete-registration/contracts/auth-api.md).
+cookies and endpoints are in [the auth API](tickgeek_backend/docs/api/auth.md).
 
 Names are checked against the `blocked_name_words` table, which ships empty. Add a word (one
 lower-case word, no spaces, hyphens, apostrophes or periods) directly in the database; it applies

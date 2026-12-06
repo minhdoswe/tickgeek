@@ -15,3 +15,8 @@ rules:
   tasks:
     - Include the tests Principle V asks for, such as unit tests for services and at least one integration test per endpoint.
     - "End with the checks for each part the change touches: ./mvnw verify in tickgeek_backend, npm run lint and npm run build in tickgeek_frontend."
+
+operations:
+  archive:
+    guidance:
+      - If the change alters an auth endpoint, a frontend route or a cookie, update tickgeek_backend/docs/api/auth.md before archiving.
