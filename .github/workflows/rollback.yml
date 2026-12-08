@@ -84,10 +84,13 @@ jobs:
           github-token: ${{ github.token }}             # needed to read another run's artifact
 
       # Same deploy steps as deploy.yml, with the production environment's vars and secrets.
-      - uses: ./.github/actions/deploy-release
+      - uses: ./.github/actions/deploy-backend-render
         with:
           render-api-key: ${{ secrets.RENDER_API_KEY }}
           render-service-id: ${{ vars.RENDER_SERVICE_ID }}
+
+      - uses: ./.github/actions/deploy-release
+        with:
           backend-url: ${{ vars.BACKEND_URL }}
           vercel-token: ${{ secrets.VERCEL_TOKEN }}
           vercel-org-id: ${{ vars.VERCEL_ORG_ID }}

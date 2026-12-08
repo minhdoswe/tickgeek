@@ -1,4 +1,4 @@
-# Deploy: every push to main builds one release, deploys it to staging, then to production.
+# Deploy: every push to main builds one release, deploys it to staging (VPS), then to production (Render).
 name: Deploy
 
 on:
@@ -106,13 +106,19 @@ jobs:
           name: release-${{ github.sha }}
           path: release
 
-      # Deploy the backend to Render and wait until /api/health is UP,
-      # then deploy the frontend to Vercel and check /sign-in answers.
+      # Deploy the backend to the VPS over SSH (deploy/deploy.sh runs there and waits for it to be healthy).
+      - uses: ./.github/actions/deploy-backend-ssh
+        with:
+          environment: staging
+          ssh-host: ${{ vars.VPS_HOST }}
+          ssh-user: ${{ vars.VPS_USER }}
+          ssh-private-key: ${{ secrets.VPS_SSH_KEY }}
+          ssh-known-hosts: ${{ vars.VPS_KNOWN_HOSTS }}
+
+      # Check /api/health is UP through Caddy, then deploy the frontend to Vercel and check /sign-in answers.
       # The steps live in .github/actions/deploy-release/action.yml; vars and secrets are passed in here.
       - uses: ./.github/actions/deploy-release
         with:
-          render-api-key: ${{ secrets.RENDER_API_KEY }}
-          render-service-id: ${{ vars.RENDER_SERVICE_ID }}
           backend-url: ${{ vars.BACKEND_URL }}
           vercel-token: ${{ secrets.VERCEL_TOKEN }}
           vercel-org-id: ${{ vars.VERCEL_ORG_ID }}
@@ -157,11 +163,15 @@ jobs:
           name: release-${{ github.sha }}
           path: release
 
-      # Same deploy steps as staging, with the production environment's vars and secrets.
-      - uses: ./.github/actions/deploy-release
+      # Deploy the backend to Render and wait until the deploy is live.
+      - uses: ./.github/actions/deploy-backend-render
         with:
           render-api-key: ${{ secrets.RENDER_API_KEY }}
           render-service-id: ${{ vars.RENDER_SERVICE_ID }}
+
+      # Same health and frontend steps as staging, with the production environment's vars and secrets.
+      - uses: ./.github/actions/deploy-release
+        with:
           backend-url: ${{ vars.BACKEND_URL }}
           vercel-token: ${{ secrets.VERCEL_TOKEN }}
           vercel-org-id: ${{ vars.VERCEL_ORG_ID }}

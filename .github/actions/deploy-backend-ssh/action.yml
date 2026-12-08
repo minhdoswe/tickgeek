@@ -1,0 +1,47 @@
+name: Deploy backend over SSH
+description: >-
+  Sends release/backend-image to the VPS. The deploy key can only run deploy/deploy.sh, which
+  pulls the image, restarts the backend and waits until it is healthy. Used by the staging job.
+
+inputs:
+  environment:
+    description: Environment name sent to deploy.sh (it accepts only "staging")
+    required: true
+  ssh-host:
+    description: VPS host name or IP
+    required: true
+  ssh-user:
+    description: SSH user that owns the deploy key
+    required: true
+  ssh-private-key:
+    description: Private deploy key
+    required: true
+  ssh-known-hosts:
+    description: The VPS host key line(s), as in known_hosts, so the server is verified
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Deploy backend
+      shell: bash
+      env:
+        DEPLOY_ENVIRONMENT: ${{ inputs.environment }}
+        SSH_HOST: ${{ inputs.ssh-host }}
+        SSH_USER: ${{ inputs.ssh-user }}
+        SSH_PRIVATE_KEY: ${{ inputs.ssh-private-key }}
+        SSH_KNOWN_HOSTS: ${{ inputs.ssh-known-hosts }}
+      run: |
+        set -euo pipefail
+        dir=$(mktemp -d)
+        trap 'rm -rf "$dir"' EXIT
+        printf '%s\n' "$SSH_PRIVATE_KEY" > "$dir/key"
+        printf '%s\n' "$SSH_KNOWN_HOSTS" > "$dir/known_hosts"
+        chmod 600 "$dir/key"
+
+        # The VPS runs deploy.sh whatever we send; this line is its only input.
+        # ssh returns deploy.sh's exit code: 0 deployed, 1 never healthy, 2 request rejected.
+        ssh -i "$dir/key" \
+          -o IdentitiesOnly=yes -o BatchMode=yes -o ConnectTimeout=20 \
+          -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$dir/known_hosts" \
+          "$SSH_USER@$SSH_HOST" "$DEPLOY_ENVIRONMENT $(cat release/backend-image)"
