@@ -1,15 +1,10 @@
 name: Deploy release
 description: >-
-  Deploys a downloaded release (release/backend-image and release/frontend) to Render and
-  Vercel, checking each side answers. Used by the staging and production jobs in deploy.yml.
+  Checks the backend deployed earlier in the job answers, then deploys the downloaded frontend
+  (release/frontend) to Vercel and checks it answers. Run it after deploy-backend-render or
+  deploy-backend-ssh. Used by the staging and production jobs in deploy.yml and by rollback.yml.
 
 inputs:
-  render-api-key:
-    description: Render API key
-    required: true
-  render-service-id:
-    description: Render service ID of the backend
-    required: true
   backend-url:
     description: Backend base URL, checked at /api/health
     required: true
@@ -36,34 +31,6 @@ inputs:
 runs:
   using: composite
   steps:
-    - name: Deploy backend
-      shell: bash
-      env:
-        RENDER_API_KEY: ${{ inputs.render-api-key }}
-        RENDER_SERVICE_ID: ${{ inputs.render-service-id }}
-      run: |
-        set -euo pipefail
-        api="https://api.render.com/v1/services/$RENDER_SERVICE_ID/deploys"
-        auth="Authorization: Bearer $RENDER_API_KEY"
-        body=$(jq -n --arg image "$(cat release/backend-image)" '{imageUrl: $image}')
-        # --fail-with-body still fails on an HTTP error but keeps Render's reply, so it can be shown.
-        response=$(curl -sS --fail-with-body -X POST -H "$auth" -H 'Content-Type: application/json' -d "$body" "$api") \
-          || { echo "::error::Render rejected the deploy request: ${response//$'\n'/ }"; exit 1; }
-        deploy_id=$(jq -r .id <<<"$response")
-        echo "Render deploy $deploy_id"
-        for _ in $(seq 1 90); do
-          poll=$(curl -sS --fail-with-body -H "$auth" "$api/$deploy_id") \
-            || { echo "::error::Render deploy status check failed: ${poll//$'\n'/ }"; exit 1; }
-          status=$(jq -r .status <<<"$poll")
-          case "$status" in
-            live) exit 0 ;;
-            build_failed|update_failed|pre_deploy_failed|canceled|deactivated)
-              echo "::error::Render deploy $deploy_id ended as $status"; exit 1 ;;
-          esac
-          sleep 10
-        done
-        echo "::error::Render deploy $deploy_id not live after 15 minutes"; exit 1
-
     - name: Check backend health
       shell: bash
       env:
