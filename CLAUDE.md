@@ -8,9 +8,10 @@
 - Without `/impl`, reply with an explanation or a proposed design, then stop. End a proposal by
   saying it can be implemented with `/impl`.
 - Permission from `/impl` covers that one request only. Afterwards this rule applies again.
-- When proposing, call out anything that reverses a recorded decision (`specs/*/research.md`,
-  `plan.md`, the constitution) or changes the database schema, so the user can decide on it
-  before typing `/impl`.
+- When proposing, call out anything that reverses a recorded decision (`openspec/specs/`, an
+  OpenSpec change's `design.md`, the older `specs/*/research.md` and `plan.md`, or the code
+  standards below) or changes the database schema, so the user can decide on it before typing
+  `/impl`.
 - Files that are not code (docs, specs, `CLAUDE.md`, `.claude/`) may be changed when the user
   asks for that change directly.
 
@@ -27,12 +28,58 @@
 
 ## Ask before making design decisions
 
-- When fixing review findings, or when a speckit step (specify, clarify, plan, tasks) faces a
-  choice with more than one valid option, ask the user: give the options, their trade-offs and
+- When fixing review findings, or when an OpenSpec step (explore, propose, update-change) faces
+  a choice with more than one valid option, ask the user: give the options, their trade-offs and
   a recommendation. Do not pick a default yourself.
 - This covers every finding whose fix changes behaviour, performance, the database schema or a
   recorded decision, not only the ones that look like design choices.
 - Mentioning a decision in a summary after making it does not count as asking.
+
+## Code standard
+
+### Clean code
+
+- Name classes, methods, variables and files for what they do or hold, without unexplained
+  abbreviations.
+- Keep a function or method body to 30 lines or fewer.
+- Put no magic numbers or strings in logic. Use named constants, enums or externalized
+  configuration.
+- Don't merge dead code or commented-out code.
+
+### Design
+
+- Controllers handle HTTP only. Business logic lives in services, and data access happens only
+  in repositories.
+- Use constructor injection. Field `@Autowired` injection is not allowed.
+- Extend behaviour by adding classes (a strategy, polymorphism), not by growing `if/else` chains
+  or `switch` statements on types.
+- Keep each interface small and focused on what one client needs.
+- Give each business rule, validation and constant a single source of truth.
+
+### Frontend
+
+- Don't use the TypeScript `any` type.
+- Components are Server Components by default. Add `"use client"` only when a component needs
+  client-side state, effects, browser APIs or event handlers.
+- Put one component in each file, and keep the file to 200 lines or fewer.
+- API calls live only in `lib/api/`.
+
+### Tests (non-negotiable)
+
+- Every feature has unit tests for its services.
+- Every endpoint has at least one integration test.
+- Line coverage on new code is at least 80%.
+- A change doesn't merge until its tests pass, it meets the coverage bar and it follows these
+  standards.
+
+### Technology stack
+
+- Backend: Java 25 (LTS), Spring Boot 4.1.x, Maven 3.10.
+- Frontend: Next.js 16.4.x, Node.js 26 LTS, TypeScript.
+- Database: PostgreSQL.
+- Messaging: RabbitMQ 4.x through Spring AMQP, for asynchronous background work.
+- Ask the user before adding another language, framework or datastore, or moving outside these
+  versions.
 
 ## Say "I don't know" when you don't know
 
@@ -47,12 +94,12 @@
 
 - Before handing over prose meant to be kept or read by others, run the `humanizer` skill
   (`.claude/skills/humanizer/`) in embedded mode and deliver only the final text. This covers
-  specs and other docs (`specs/*`, README, research/plan files), PR descriptions, commit
+  specs and other docs (`openspec/` artifacts, `specs/*`, README), PR descriptions, commit
   messages, and code comments or Javadoc you draft.
 - Chat replies are out of scope unless I ask.
 - Keep code blocks, inline code, paths, commands, YAML/frontmatter and link targets unchanged.
 
-## Explanations
+1. Explanations
 
 - Answer the WHY/WHAT (purpose, role in the system) before the HOW, unless I ask for mechanics.
 - Start at normal developer level. If I say "I don't get it", simplify ONCE for that answer,
