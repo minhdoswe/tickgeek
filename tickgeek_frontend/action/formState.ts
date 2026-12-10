@@ -9,12 +9,18 @@ export type FormState = {
   notice?: string;
   /** Where to go after success; the form navigates there. */
   next?: string;
+  /** The backend's Retry-After, sent only with a cooldown refusal. */
+  retryAfterSeconds?: number;
 };
 
 
 export function toFormState(error: unknown): FormState {
   if (error instanceof ApiError) {
-    return { error: { code: error.code, message: error.message }, fields: error.fields };
+    return {
+      error: { code: error.code, message: error.message },
+      fields: error.fields,
+      retryAfterSeconds: error.retryAfterSeconds,
+    };
   }
   return { error: { code: "UNKNOWN", message: GENERIC_ERROR_MESSAGE } };
 }

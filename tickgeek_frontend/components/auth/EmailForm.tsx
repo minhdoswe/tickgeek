@@ -2,8 +2,9 @@
 
 import { startTransition, useActionState, useState, type SubmitEvent } from "react";
 import { useRouter } from "next/navigation";
-import { requestCodeAction, type CodeRequestState } from "@/action/authAction";
-import { GENERIC_ERROR_MESSAGE } from "@/lib/api/messages";
+import type { CodeRequestState } from "@/action/authAction";
+import { acceptedSession } from "@/lib/auth/resendSession";
+import { sendCodeRequest } from "@/lib/auth/sendCodeRequest";
 import { saveSignInSession } from "@/lib/auth/signInSession";
 
 const EMAIL_MAX_LENGTH = 254;
@@ -38,14 +39,9 @@ export default function EmailForm() {
   const [localError, setLocalError] = useState<string>();
   const [answer, requestCode, pending] = useActionState(
     async (_previous: CodeRequestState, email: string): Promise<CodeRequestState> => {
-      let result: CodeRequestState;
-      try {
-        result = await requestCodeAction(email);
-      } catch {
-        return { error: { code: "UNKNOWN", message: GENERIC_ERROR_MESSAGE } };
-      }
+      const result = await sendCodeRequest(email);
       if (result.email) {
-        saveSignInSession({ email: result.email });
+        saveSignInSession(acceptedSession(result.email, result.resendAvailableAt));
         router.push(CODE_SCREEN);
       }
       return result;

@@ -4,7 +4,7 @@
 
 - Create, edit or delete code (source, tests, migrations, build files, app config) only when
   the user invokes `/impl` (defined in `.claude/skills/impl/SKILL.md`). Nothing else counts as
-  permission except /speckit-implement.
+  permission except /openspec-apply-change.
 - Without `/impl`, reply with an explanation or a proposed design, then stop. End a proposal by
   saying it can be implemented with `/impl`.
 - Permission from `/impl` covers that one request only. Afterwards this rule applies again.
@@ -13,6 +13,17 @@
   before typing `/impl`.
 - Files that are not code (docs, specs, `CLAUDE.md`, `.claude/`) may be changed when the user
   asks for that change directly.
+
+## No git unless asked
+
+- Your job is writing code and docs. Git is the user's job.
+- Never run a git command that changes anything: `add`, `rm`, `mv`, `restore`, `reset`,
+  `commit`, `push`, `stash`, `checkout`, `switch`, `branch`, `merge`, `rebase`, `tag` or any
+  other. That includes staging. Leave every change unstaged in the working tree.
+- Run one only when the user's current request asks for it, and do only what it asks.
+- Permission never carries over. "Commit and push" in an earlier request doesn't allow a commit
+  in this one, and this holds after `/impl`, `/speckit-implement` and OpenSpec steps too.
+- Read-only git commands (`status`, `diff`, `log`, `show`) are fine.
 
 ## Ask before making design decisions
 

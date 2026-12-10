@@ -6,19 +6,35 @@ import { formText, toFormState, type FormState } from "@/action/formState";
 import { HOME, NAME_STEP } from "@/lib/auth/routeRules";
 
 
-export type CodeRequestState = FormState & { email?: string };
+export type CodeRequestState = FormState & {
+  email?: string;
+  /** When the backend allows the next request for this email, in backend time (ISO-8601). */
+  resendAvailableAt?: string;
+  /** A limit other than the cooldown refused the request, so resending is turned off. */
+  resendBlocked?: boolean;
+};
 
-/** Sends the code request from the email form; `email` is the backend's normalized email. */
+/**
+ * Sends a code request from the email form or the code screen; `email` is the backend's
+ * normalized email.
+ */
 export async function requestCodeAction(email: string): Promise<CodeRequestState> {
   try {
     const sent = await requestCode(email);
     return {
       notice: `We sent a 6-digit code to ${sent.email}. It is valid for ${sent.codeValidMinutes} minutes.`,
       email: sent.email,
+      resendAvailableAt: sent.resendAvailableAt,
     };
   } catch (error) {
-    return toFormState(error);
+    return withResendBlock(toFormState(error));
   }
+}
+
+/** Only the cooldown refusal carries Retry-After; any other 429 is a limit that blocks resending. */
+function withResendBlock(state: FormState): CodeRequestState {
+  const limited = state.error?.code === "TOO_MANY_REQUESTS" && state.retryAfterSeconds === undefined;
+  return limited ? { ...state, resendBlocked: true } : state;
 }
 
 /**

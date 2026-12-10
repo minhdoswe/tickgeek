@@ -112,4 +112,5 @@ jobs:
           cache-dependency-path: tickgeek_frontend/package-lock.json
       - run: npm ci
       - run: npm run lint
+      - run: npm run test:coverage
       - run: npm run build
