@@ -1,7 +1,7 @@
 name: Deploy release
 description: >-
-  Checks the backend deployed earlier in the job answers, then deploys the downloaded frontend
-  (release/frontend) to Vercel and checks it answers. Run it after deploy-backend-render or
+  Checks that the backend deployed earlier in the job answers, then unpacks the downloaded frontend
+  (release/frontend.tgz), deploys it to Vercel and checks it answers. Run it after deploy-backend-render or
   deploy-backend-ssh. Used by the staging and production jobs in deploy.yml and by rollback.yml.
 
 inputs:
@@ -49,9 +49,10 @@ runs:
         VERCEL_ORG_ID: ${{ inputs.vercel-org-id }}
         VERCEL_PROJECT_ID: ${{ inputs.vercel-project-id }}
         VERCEL_CLI: ${{ inputs.vercel-cli }}
+      # tar keeps the function symlinks that an artifact upload would turn into copies.
       run: |
-        mkdir -p .vercel tickgeek_frontend
-        mv release/frontend .vercel/output
+        mkdir -p .vercel/output tickgeek_frontend
+        tar -xzf release/frontend.tgz -C .vercel/output
         npx --yes "$VERCEL_CLI" deploy --prebuilt --prod --yes --token "$VERCEL_TOKEN"
 
     - name: Check frontend

@@ -12,7 +12,45 @@ env:
   VERCEL_CLI: vercel@65.11.0               # Vercel CLI version, set once for every job
 
 jobs:
+  # 0. gate: decide whether CI must run again. Skip it when the merged commit has the same files as a PR head whose CI passed.
+  gate:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read                       # read commits and their file trees
+      pull-requests: read                  # find the PR this commit came from
+      actions: read                        # read that PR's CI runs
+    outputs:
+      run_ci: ${{ steps.check.outputs.run_ci }}
+    steps:
+      - id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+        # If a lookup fails, run CI.
+        run: |
+          set -euo pipefail
+          run_ci() { echo "$1 Running CI."; echo "run_ci=true" >> "$GITHUB_OUTPUT"; exit 0; }
+
+          pr_head=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/pulls" \
+            --jq '[.[] | select(.merged_at != null and .base.ref == "main")][0].head.sha // empty') \
+            || run_ci "Could not look up the PR for $GITHUB_SHA."
+          [ -n "$pr_head" ] || run_ci "No merged PR found for $GITHUB_SHA."
+
+          main_tree=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA" --jq .commit.tree.sha) \
+            || run_ci "Could not read the tree of $GITHUB_SHA."
+          pr_tree=$(gh api "repos/$GITHUB_REPOSITORY/commits/$pr_head" --jq .commit.tree.sha) \
+            || run_ci "Could not read the tree of PR head $pr_head."
+          [ "$main_tree" = "$pr_tree" ] || run_ci "PR head $pr_head has different files from $GITHUB_SHA (main moved on after the PR's CI)."
+
+          passed=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$pr_head&event=pull_request&status=success" --jq .total_count) \
+            || run_ci "Could not read CI runs for $pr_head."
+          [ "$passed" -gt 0 ] || run_ci "No successful PR CI run for $pr_head."
+
+          echo "PR head $pr_head passed CI and has the same files as $GITHUB_SHA. Skipping CI."
+          echo "run_ci=false" >> "$GITHUB_OUTPUT"
+
   ci:
+    needs: gate
+    if: needs.gate.outputs.run_ci == 'true'   # run only when gate says the PR's CI didn't test this exact code
     uses: ./.github/workflows/ci.yml
     permissions:
       contents: read
@@ -66,27 +104,35 @@ jobs:
           npx --yes "$VERCEL_CLI" build --prod --yes --standalone
 
       # Put the release in one folder:
-      #   release/frontend       the built frontend
+      #   release/frontend.tgz   the built frontend, packed with tar to keep its symlinks. The artifact upload
+      #                          would turn each linked function into a full copy, and Vercel counts every
+      #                          copy against the Hobby plan's 12-function limit.
       #   release/backend-image  the image name pinned by digest (@sha256:…), so the exact image is deployed
       - name: Collect release
         env:
           IMAGE: ${{ steps.image.outputs.name }}@${{ steps.push.outputs.digest }}
         run: |
           mkdir release
-          mv .vercel/output release/frontend
+          tar -czf release/frontend.tgz -C .vercel/output .
           echo "$IMAGE" > release/backend-image
 
       - uses: actions/upload-artifact@v4   # store release/ in GitHub as artifact release-<commit>
         with:
           name: release-${{ github.sha }}
           path: release
-          include-hidden-files: true       # upload files whose name starts with "." too (skipped by default)
           if-no-files-found: error         # fail if release/ is empty
           retention-days: 90               # kept 90 days, so rollback.yml can go back that far
 
   # 2. staging: deploy the new release to staging and check it answers
   staging:
-    needs: [ci, build]                     # wait for CI and build to succeed
+    needs: [gate, ci, build]               # wait for gate, CI and build
+    # ci can be skipped on purpose: go on when ci passed, or when gate chose to skip it
+    if: >-
+      !cancelled()
+      && needs.gate.result == 'success'
+      && needs.build.result == 'success'
+      && (needs.ci.result == 'success'
+          || (needs.ci.result == 'skipped' && needs.gate.outputs.run_ci == 'false'))
     runs-on: ubuntu-latest
     environment:
       name: staging                        # use the staging environment's vars and secrets
@@ -132,6 +178,7 @@ jobs:
   #    No job-level permissions: the top-level contents: read covers the superseded check.
   production:
     needs: staging                         # run only after staging succeeded
+    if: ${{ !cancelled() && needs.staging.result == 'success' }}   # without this, a skipped ci further up would skip production too
     runs-on: ubuntu-latest
     environment:
       name: production                     # use the production environment's vars and secrets
