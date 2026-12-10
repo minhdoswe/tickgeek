@@ -19,12 +19,18 @@ async function verify(previous: CodeFormState, formData: FormData): Promise<Code
   return { ...next, refusals: previous.refusals + (next.error ? 1 : 0) };
 }
 
-type Props = { email: string };
+type Props = {
+  email: string;
+  /** Another request on the code screen is in flight. */
+  disabled: boolean;
+  onPendingChange: (pending: boolean) => void;
+};
 
-export default function CodeForm({ email }: Props) {
+export default function CodeForm({ email, disabled, onPendingChange }: Props) {
   const router = useRouter();
   const [state, formAction, pending] = useActionState(verify, INITIAL_STATE);
   const [localError, setLocalError] = useState<string>();
+  useEffect(() => onPendingChange(pending), [pending, onPendingChange]);
   useEffect(() => {
     if (state.next) {
       clearSignInSession();
@@ -57,7 +63,7 @@ export default function CodeForm({ email }: Props) {
           {state.error.message}
         </p>
       )}
-      <button type="submit" disabled={pending}>
+      <button type="submit" disabled={pending || disabled}>
         {pending ? "Verifying…" : "Verify"}
       </button>
     </form>

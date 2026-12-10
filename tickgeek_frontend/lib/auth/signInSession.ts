@@ -1,14 +1,28 @@
 /**
- * The email handed from the sign-in screen to the code screen, kept in sessionStorage
- * (specs/003-validate-code/research.md R10). Storage can be unavailable (private mode, blocked
- * site data); then every read finds nothing.
+ * The email handed from the sign-in screen to the code screen, with its resend state, kept in
+ * sessionStorage (specs/003-validate-code/research.md R10). Storage can be unavailable (private
+ * mode, blocked site data); then every read finds nothing.
  */
-export type SignInSession = { email: string };
+export type SignInSession = {
+  email: string;
+  /** Device-clock time in milliseconds when the resend action becomes available. */
+  resendAt?: number;
+  /** A request limit turned resending off until the email form gets an accepted request. */
+  resendBlocked?: boolean;
+};
 
 const KEY = "tickgeek.signIn";
 
 function isSignInSession(value: unknown): value is SignInSession {
-  return typeof value === "object" && value !== null && typeof (value as Record<string, unknown>).email === "string";
+  if (typeof value !== "object" || value === null) {
+    return false;
+  }
+  const { email, resendAt, resendBlocked } = value as Record<string, unknown>;
+  return (
+    typeof email === "string" &&
+    (resendAt === undefined || typeof resendAt === "number") &&
+    (resendBlocked === undefined || typeof resendBlocked === "boolean")
+  );
 }
 
 export function readSignInSession(): SignInSession | undefined {

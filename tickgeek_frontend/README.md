@@ -20,6 +20,16 @@ You can start editing the page by modifying `app/page.tsx`. The page auto-update
 
 This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
 
+## Tests
+
+```bash
+npm test                # Vitest with jsdom; no backend needed
+npm run test:coverage   # also checks line coverage on the files listed in vitest.config.mts
+```
+
+Tests sit next to the code they cover as `*.test.ts` or `*.test.tsx`. They fake the backend, so
+they don't open a real browser or call the API.
+
 ## Learn More
 
 To learn more about Next.js, take a look at the following resources:
