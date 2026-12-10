@@ -104,21 +104,22 @@ jobs:
           npx --yes "$VERCEL_CLI" build --prod --yes --standalone
 
       # Put the release in one folder:
-      #   release/frontend       the built frontend
+      #   release/frontend.tgz   the built frontend, packed with tar to keep its symlinks. The artifact upload
+      #                          would turn each linked function into a full copy, and Vercel counts every
+      #                          copy against the Hobby plan's 12-function limit.
       #   release/backend-image  the image name pinned by digest (@sha256:…), so the exact image is deployed
       - name: Collect release
         env:
           IMAGE: ${{ steps.image.outputs.name }}@${{ steps.push.outputs.digest }}
         run: |
           mkdir release
-          mv .vercel/output release/frontend
+          tar -czf release/frontend.tgz -C .vercel/output .
           echo "$IMAGE" > release/backend-image
 
       - uses: actions/upload-artifact@v4   # store release/ in GitHub as artifact release-<commit>
         with:
           name: release-${{ github.sha }}
           path: release
-          include-hidden-files: true       # upload files whose name starts with "." too (skipped by default)
           if-no-files-found: error         # fail if release/ is empty
           retention-days: 90               # kept 90 days, so rollback.yml can go back that far
 
