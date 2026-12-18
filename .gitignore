@@ -32,3 +32,5 @@ target/
 
 # Claude Code, per machine
 .claude/settings.local.json
+
+todo.md
