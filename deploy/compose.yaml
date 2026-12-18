@@ -12,11 +12,29 @@ services:
       - caddy-data:/data
       - caddy-config:/config
 
+  db-staging:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    # POSTGRES_DB, POSTGRES_USER, POSTGRES_PASSWORD. Lives only on the VPS.
+    env_file: staging.env
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - db-staging-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      retries: 30
+    mem_limit: 512m
+
   backend-staging:
     image: ${STAGING_IMAGE}
     restart: unless-stopped
     env_file: staging.env
     mem_limit: 1g
+    depends_on:
+      db-staging:
+        condition: service_healthy
 
 networks:
   default:
@@ -27,3 +45,4 @@ networks:
 volumes:
   caddy-data:
   caddy-config:
+  db-staging-data:
