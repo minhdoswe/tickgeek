@@ -1,17 +1,6 @@
 name: tickgeek
 
 services:
-  caddy:
-    image: caddy:2
-    restart: unless-stopped
-    ports:
-      - "80:80"
-      - "443:443"
-    volumes:
-      - ./Caddyfile:/etc/caddy/Caddyfile:ro
-      - caddy-data:/data
-      - caddy-config:/config
-
   db-staging:
     image: postgres:17-alpine
     restart: unless-stopped
@@ -35,12 +24,19 @@ services:
     depends_on:
       db-staging:
         condition: service_healthy
+    networks:
+      default:
+      proxy:
+        aliases: [tickgeek-backend-staging]
 
 networks:
   default:
     ipam:
       config:
         - subnet: 172.30.0.0/24
+  proxy:
+    external: true
+    name: proxy
 
 volumes:
   caddy-data:
