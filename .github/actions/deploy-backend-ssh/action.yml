@@ -31,17 +31,4 @@ runs:
         SSH_USER: ${{ inputs.ssh-user }}
         SSH_PRIVATE_KEY: ${{ inputs.ssh-private-key }}
         SSH_KNOWN_HOSTS: ${{ inputs.ssh-known-hosts }}
-      run: |
-        set -euo pipefail
-        dir=$(mktemp -d)
-        trap 'rm -rf "$dir"' EXIT
-        printf '%s\n' "$SSH_PRIVATE_KEY" > "$dir/key"
-        printf '%s\n' "$SSH_KNOWN_HOSTS" > "$dir/known_hosts"
-        chmod 600 "$dir/key"
-
-        # The VPS runs deploy.sh whatever we send; this line is its only input.
-        # ssh returns deploy.sh's exit code: 0 deployed, 1 never healthy, 2 request rejected.
-        ssh -i "$dir/key" \
-          -o IdentitiesOnly=yes -o BatchMode=yes -o ConnectTimeout=20 \
-          -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$dir/known_hosts" \
-          "$SSH_USER@$SSH_HOST" "$DEPLOY_ENVIRONMENT $(cat release/backend-image)"
+      run: bash "$GITHUB_ACTION_PATH/deploy-over-ssh.sh"
