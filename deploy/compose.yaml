@@ -20,6 +20,9 @@ services:
     image: ${STAGING_IMAGE}
     restart: unless-stopped
     env_file: staging.env
+    # Only the VPS itself can reach this port. deploy.sh uses it for the health check.
+    ports:
+      - "127.0.0.1:18080:8080"
     mem_limit: 1g
     depends_on:
       db-staging:

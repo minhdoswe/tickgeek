@@ -8,6 +8,14 @@
 set -euo pipefail
 cd /opt/tickgeek
 
+# The port is published by backend-staging in compose.yaml.
+readonly HEALTH_URL=http://127.0.0.1:18080/api/health
+
+# Asks the backend for its health.
+check_health() {
+  curl -sS --max-time 3 "$HEALTH_URL" 2>&1
+}
+
 # 1. Read GitHub's line: environment, image, anything extra.
 read -r env image extra <<<"${SSH_ORIGINAL_COMMAND:-}"
 
@@ -40,10 +48,10 @@ fi
 echo "restarting backend-staging"
 docker compose up -d --no-deps backend-staging
 
-# 6. Wait up to 3 minutes for /api/health to say UP
-#    (checked from inside the Caddy container over the Docker network).
+# 6. Wait up to 3 minutes for /api/health to say UP.
+health=""
 for _ in $(seq 1 60); do
-  if docker compose exec -T caddy wget -qO- --timeout=3 http://backend-staging:8080/api/health 2>/dev/null | grep -q '"UP"'; then
+  if health=$(check_health) && grep -q '"UP"' <<<"$health"; then
     echo "deployed staging -> $image"
     exit 0
   fi
@@ -52,6 +60,7 @@ done
 
 # 7. Never became healthy: show recent logs and fail the GitHub job.
 #    Staging keeps the new version so you can inspect it.
+echo "last health check: ${health:-no output}" >&2
 echo "FAILED: backend-staging did not become healthy" >&2
 docker compose logs --tail 50 backend-staging >&2 || true
 exit 1
